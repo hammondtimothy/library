@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Library</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Library">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1E3D34">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root {
+  --head: #1E3D34;
+  --head-soft: #2C5246;
+  --lamp: #F2B84B;
+  --bg: #F2F5F3;
+  --surface: #FFFFFF;
+  --ink: #1B2E28;
+  --muted: #697B73;
+  --line: #DFE7E2;
+  --danger: #B3261E;
+  --chip-l: 91%;
+  --chip-s: 62%;
+  --chip-tl: 28%;
+  --chip-ts: 58%;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0F1916;
+    --surface: #1A2723;
+    --ink: #E8F0EC;
+    --muted: #93A69D;
+    --line: #2A3B35;
+    --danger: #FF8A80;
+    --chip-l: 24%;
+    --chip-s: 36%;
+    --chip-tl: 82%;
+    --chip-ts: 66%;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.3;
+  padding-bottom: calc(64px + var(--safe-bottom));
+  overscroll-behavior-y: none;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.wrap { max-width: 760px; margin: 0 auto; }
+
+.statusbar { position: fixed; top: 0; left: 0; right: 0; height: var(--safe-top); background: var(--head); z-index: 30; }
+.top { background: var(--head); color: #fff; padding: calc(var(--safe-top) + 6px) 14px 9px; }
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.icon-btn {
+  width: 40px; height: 32px; margin: 0 -8px 0 0;
+  border: 0; border-radius: 22px; background: transparent; color: #fff;
+  display: grid; place-items: center;
+}
+.icon-btn:active { background: rgba(255,255,255,.12); }
+.meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px; font-size: 13px; color: #C7DAD2; }
+.meta b { color: #fff; font-weight: 600; }
+.sync { border: 0; background: transparent; color: #C7DAD2; font-size: 12px; padding: 0; text-align: right; }
+.sync.err { color: var(--lamp); font-weight: 700; }
+
+.tools { padding: 8px 8px 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.search {
+  flex: 1 1 100%; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 11px;
+  background: var(--surface); font-size: 16px;
+}
+.search:focus { outline: 2px solid var(--lamp); outline-offset: 1px; border-color: transparent; }
+.filter {
+  border: 0; border-radius: 9px; padding: 5px 10px; font-size: 13.5px; font-weight: 600;
+  background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.filter.is-on { background: var(--head); color: #fff; box-shadow: none; }
+@media (prefers-color-scheme: dark) { .filter.is-on { background: var(--lamp); color: #1B2E28; } }
+.count { font-size: 12.5px; color: var(--muted); margin-left: auto; padding-right: 6px; }
+
+.group { margin-top: 6px; }
+.group-head {
+  position: sticky; top: var(--safe-top); z-index: 10;
+  width: 100%; border: 0; text-align: left;
+  background: var(--bg);
+  padding: 6px 14px 4px;
+  display: flex; align-items: center; gap: 8px;
+}
+.group-head h2 { margin: 0; font-size: 16px; font-weight: 700; flex: 1; min-width: 0; }
+.group-head .left { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.group-head .chev { width: 10px; height: 10px; flex: none; color: var(--muted); transition: transform .2s ease; }
+.group.is-closed .chev { transform: rotate(-90deg); }
+.group.is-closed .rows, .group.is-closed .group-foot, .group.is-closed .empty { display: none; }
+.star { flex: none; border: 0; background: transparent; padding: 0 2px; font-size: 17px; line-height: 1; color: var(--muted); }
+.star.is-on { color: #D99A1E; }
+.section-label { margin: 16px 14px 2px; font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+
+.rows { list-style: none; margin: 0 8px; padding: 0; background: var(--surface); border-radius: 10px; overflow: hidden; }
+.sub { padding: 5px 12px 3px; font-size: 12.5px; font-weight: 700; color: var(--muted); background: var(--bg); border-top: 1px solid var(--line); }
+.rows .sub:first-child { border-top: 0; }
+.row { display: flex; align-items: stretch; border-top: 1px solid var(--line); background: var(--surface); }
+.row:first-child, .sub + .row { border-top: 0; }
+.tick { flex: none; width: 40px; min-height: 30px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; }
+.tick span {
+  width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--muted);
+  display: grid; place-items: center; transition: background .15s ease, border-color .15s ease;
+}
+.tick svg { width: 13px; height: 13px; opacity: 0; transform: scale(.6); transition: opacity .15s ease, transform .15s ease; }
+.row.is-done .tick span { background: var(--lamp); border-color: var(--lamp); }
+.row.is-done .tick svg { opacity: 1; transform: none; }
+.body {
+  flex: 1; min-width: 0; border: 0; background: transparent; text-align: left;
+  padding: 3px 10px 3px 0; display: flex; align-items: center; gap: 8px;
+}
+.body:active { opacity: .6; }
+.text { flex: 1; min-width: 0; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; padding: 2px 0; }
+.title { font-weight: 600; }
+.note { font-size: 13px; color: var(--muted); margin-left: 6px; }
+.row.is-read .title { font-weight: 500; }
+.row.is-unread .title { font-weight: 700; }
+.rank {
+  flex: none; width: 34px; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.row.is-queue .body { padding-right: 2px; }
+.nudge { flex: none; width: 32px; min-height: 30px; border: 0; padding: 0; background: transparent; color: var(--ink); display: grid; place-items: center; }
+.nudge:last-child { margin-right: 4px; }
+.nudge svg { width: 14px; height: 14px; }
+.nudge:disabled { opacity: .2; }
+.nudge:not(:disabled):active { background: var(--line); }
+@keyframes moved { from { background: hsl(40 86% 62% / .45); } to { background: var(--surface); } }
+.row.just-moved { animation: moved .9s ease-out; }
+.chip {
+  flex: none; max-width: 40%; padding: 2px 6px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: hsl(var(--h, 150) var(--s, 10%) var(--chip-l));
+  color: hsl(var(--h, 150) var(--ts, 12%) var(--chip-tl));
+}
+.chip[data-hue] { --s: var(--chip-s); --ts: var(--chip-ts); }
+.row.is-read .chip { opacity: .6; }
+.empty { margin: 0 8px; padding: 8px 12px; color: var(--muted); font-size: 13px; background: var(--surface); border-radius: 10px; }
+.group-foot { display: flex; gap: 8px; margin: 6px 8px 4px; flex-wrap: wrap; }
+.mini {
+  border: 0; border-radius: 9px; padding: 6px 10px; font-size: 13.5px; font-weight: 600;
+  background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.mini:active { transform: scale(.98); }
+
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  padding: 5px 8px calc(5px + var(--safe-bottom));
+  background: var(--bg); border-top: 1px solid var(--line);
+}
+.bar .wrap { display: flex; gap: 4px; align-items: center; }
+.tab {
+  flex: 1; min-height: 46px; border: 0; border-radius: 11px; background: transparent; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-size: 11.5px; font-weight: 700;
+}
+.tab svg { width: 22px; height: 22px; }
+.tab.is-on { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); }
+.add {
+  flex: none; width: 50px; height: 46px; border: 0; border-radius: 13px; background: var(--lamp); color: #1B2E28;
+  display: grid; place-items: center;
+}
+.add:active, .tab:active { transform: scale(.97); }
+
+.btn {
+  flex: 1; min-height: 48px; border: 0; border-radius: 14px; font-weight: 700; font-size: 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 0 12px;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--lamp); color: #1B2E28; }
+.btn-quiet { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+.btn-danger { background: transparent; color: var(--danger); box-shadow: inset 0 0 0 1.5px currentColor; }
+
+.scrim {
+  position: fixed; inset: 0; z-index: 40; background: rgba(8, 20, 16, .55);
+  display: flex; flex-direction: column; justify-content: flex-end; overflow-y: auto;
+}
+.scrim.is-top { justify-content: flex-start; padding-top: calc(var(--safe-top) + 10px); }
+.sheet {
+  background: var(--surface); border-radius: 22px 22px 0 0; padding: 20px 18px calc(18px + var(--safe-bottom));
+  width: 100%; max-width: 640px; margin: 0 auto;
+}
+.scrim.is-top .sheet { border-radius: 22px; margin: 0 auto 10px; width: calc(100% - 20px); padding-bottom: 18px; }
+.sheet h3 { margin: 0 0 14px; font-size: 21px; }
+.sheet p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+.field { display: block; margin-bottom: 12px; }
+.field > span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+.field input, .field textarea {
+  width: 100%; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 17px;
+}
+.field textarea { min-height: 70px; }
+.field textarea.mono { min-height: 140px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.field input:focus, .field textarea:focus { outline: 2px solid var(--lamp); outline-offset: 1px; border-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.pair { display: flex; gap: 10px; }
+.pair .field { flex: 1; min-width: 0; }
+.pair .field.narrow { flex: 0 0 74px; }
+.picks { display: flex; flex-wrap: wrap; gap: 7px; margin: -4px 0 12px; }
+.pick {
+  border: 0; border-radius: 10px; padding: 7px 10px; font-size: 15px; font-weight: 600;
+  background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.pick.is-on { background: var(--head); color: #fff; box-shadow: none; }
+@media (prefers-color-scheme: dark) { .pick.is-on { background: var(--lamp); color: #1B2E28; } }
+.label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.about { font-size: 14px; color: var(--muted); margin: -4px 0 12px; }
+.about summary { color: var(--ink); font-weight: 600; cursor: pointer; }
+.links { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.links a { font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: none; padding: 6px 10px; border-radius: 9px; box-shadow: inset 0 0 0 1.5px var(--line); }
+.sheet-actions { display: flex; gap: 10px; margin-top: 6px; }
+.sheet-actions + .sheet-actions { margin-top: 10px; }
+.msg { min-height: 20px; margin: 10px 0 0; font-size: 14px; color: var(--muted); white-space: pre-line; }
+.hr { height: 1px; background: var(--line); margin: 16px 0; }
+
+.toast {
+  position: fixed; left: 12px; right: 12px; z-index: 35; bottom: calc(64px + var(--safe-bottom));
+  max-width: 640px; margin: 0 auto;
+  background: var(--head); color: #fff; border-radius: 14px; padding: 12px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px;
+  box-shadow: 0 8px 24px rgba(8, 20, 16, .35);
+}
+.toast button { border: 0; background: transparent; color: var(--lamp); font-weight: 700; padding: 6px 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="statusbar"></div>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <h1 id="heading">Library</h1>
+      <button class="icon-btn" id="menuBtn" aria-label="Settings and more">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+    </div>
+    <div class="meta"><span id="tally"></span><button class="sync" id="syncLine"></button></div>
+  </div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<nav class="bar">
+  <div class="wrap">
+    <button class="tab" data-tab="now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg>Reading</button>
+    <button class="tab" data-tab="authors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><path d="M16.2 5.2l3.6-1 3 15.4-3.6 1z" transform="translate(-2 0)"/></svg>Authors</button>
+    <button class="tab" data-tab="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>Read</button>
+    <button class="tab" data-tab="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>All books</button>
+    <button class="add" id="addBtn" aria-label="Add a book"><svg width="20" height="20" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 2v14M2 9h14"/></svg></button>
+  </div>
+</nav>
+
+<!-- Add / edit book -->
+<div class="scrim is-top" id="formScrim" hidden>
+  <form class="sheet" id="form" autocomplete="off">
+    <h3 id="formTitle">Add book</h3>
+    <label class="field"><span>Title</span><input id="fTitle" type="text" enterkeyhint="next" autocapitalize="words" required></label>
+    <label class="field"><span>Author</span><input id="fAuthor" type="text" list="authorList" enterkeyhint="next" autocapitalize="words"></label>
+    <div class="pair">
+      <label class="field"><span>Series (optional)</span><input id="fSeries" type="text" list="seriesList" enterkeyhint="next" autocapitalize="words"></label>
+      <label class="field narrow"><span>Book no.</span><input id="fNo" type="text" inputmode="decimal" enterkeyhint="next"></label>
+      <label class="field narrow"><span>Published</span><input id="fYear" type="text" inputmode="numeric" maxlength="4" enterkeyhint="next"></label>
+    </div>
+    <span class="label">Status</span>
+    <div class="picks" id="statusPicks"></div>
+    <div class="pair" id="readOnRow">
+      <label class="field"><span>Finished on (leave blank if not known)</span><input id="fReadOn" type="date"></label>
+    </div>
+    <div id="gotRow">
+      <span class="label">Do you have it?</span>
+      <div class="picks" id="gotPicks"></div>
+    </div>
+    <span class="label">Format</span>
+    <div class="picks" id="formatPicks"></div>
+    <label class="field"><span>Where from</span><input id="fSource" type="text" placeholder="Pick below or type one"></label>
+    <div class="picks" id="sourcePicks"></div>
+    <label class="field"><span>Notes (optional)</span><textarea id="fNotes" rows="2"></textarea></label>
+    <details class="about" id="aboutBox" hidden><summary>About this book</summary><div id="aboutText"></div></details>
+    <div class="links" id="links"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-quiet" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary" id="formSave">Add book</button>
+    </div>
+    <div class="sheet-actions" id="removeRow" hidden>
+      <button type="button" class="btn btn-danger" id="removeBtn">Remove book from Library</button>
+    </div>
+  </form>
+</div>
+<datalist id="authorList"></datalist>
+<datalist id="seriesList"></datalist>
+
+<!-- Menu -->
+<div class="scrim" id="menuScrim" hidden>
+  <div class="sheet">
+    <h3>More</h3>
+    <p id="menuSync"></p>
+    <div class="sheet-actions"><button type="button" class="btn btn-quiet" id="syncSetupBtn">Sync across devices</button></div>
+    <div class="sheet-actions"><button type="button" class="btn btn-quiet" id="importBtn">Import books</button></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-quiet" id="csvBtn">Save as spreadsheet (CSV)</button>
+    </div>
+    <div class="sheet-actions"><button type="button" class="btn btn-quiet" id="backupBtn">Back up or restore</button></div>
+    <div class="sheet-actions"><button type="button" class="btn btn-primary" data-close>Done</button></div>
+  </div>
+</div>
+
+<!-- Sync setup -->
+<div class="scrim is-top" id="syncScrim" hidden>
+  <div class="sheet">
+    <h3>Sync across devices</h3>
+    <p>Your Library is kept in your private GitHub repo <b id="repoName"></b>, so your iPhone, Fire tablet and PC all see the same books. Each device needs its own token.</p>
+    <div id="syncConnect">
+      <label class="field"><span>This device is</span><input id="sDevice" type="text" placeholder="iPhone, Fire or PC"></label>
+      <div class="picks" id="devicePicks"></div>
+      <label class="field"><span>GitHub token (starts github_pat_)</span><textarea id="sToken" class="mono" style="min-height:70px" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
+      <details class="about"><summary>Data repo (advanced)</summary>
+        <div class="pair" style="margin-top:10px">
+          <label class="field"><span>Owner</span><input id="sOwner" type="text" autocapitalize="off"></label>
+          <label class="field"><span>Repo</span><input id="sRepo" type="text" autocapitalize="off"></label>
+        </div>
+      </details>
+      <div class="sheet-actions"><button type="button" class="btn btn-quiet" data-close>Cancel</button><button type="button" class="btn btn-primary" id="connectBtn">Connect</button></div>
+    </div>
+    <div id="syncConnected">
+      <p id="syncInfo"></p>
+      <div class="sheet-actions"><button type="button" class="btn btn-quiet" id="syncNowBtn">Sync now</button><button type="button" class="btn btn-primary" data-close>Done</button></div>
+      <div class="sheet-actions"><button type="button" class="btn btn-danger" id="disconnectBtn">Disconnect this device</button></div>
+    </div>
+    <p class="msg" id="syncMsg" role="status"></p>
+  </div>
+</div>
+
+<!-- Import -->
+<div class="scrim is-top" id="importScrim" hidden>
+  <div class="sheet">
+    <h3>Import books</h3>
+    <p>Paste rows copied from Excel (with a heading row such as Title, Author, Series, No, Year, Format, Read), or choose a CSV or JSON file. Books already in your Library are matched by title and author: blanks are filled in, nothing is lost and nothing is duplicated.</p>
+    <label class="field"><span>Rows to import</span><textarea id="importText" class="mono" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Title&#9;Author&#10;Killing Floor&#9;Lee Child"></textarea></label>
+    <div class="sheet-actions" style="margin:-2px 0 12px"><label class="btn btn-quiet" style="cursor:pointer">Choose file…<input id="importFile" type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" hidden></label></div>
+    <span class="label">If a row doesn't say whose copy it is, these are</span>
+    <div class="picks" id="ownerPicks"></div>
+    <span class="label">Unread books in this import</span>
+    <div class="picks" id="importGotPicks"></div>
+    <div class="sheet-actions"><button type="button" class="btn btn-quiet" data-close>Cancel</button><button type="button" class="btn btn-quiet" id="previewBtn">Check</button><button type="button" class="btn btn-primary" id="applyImportBtn" disabled>Import</button></div>
+    <p class="msg" id="importMsg" role="status"></p>
+  </div>
+</div>
+
+<!-- Backup -->
+<div class="scrim is-top" id="backupScrim" hidden>
+  <div class="sheet">
+    <h3>Back up or restore</h3>
+    <p>Copy this text somewhere safe. To restore, paste a saved copy and tap Restore. Restoring replaces the whole Library on every connected device.</p>
+    <label class="field"><span>Backup text</span><textarea id="backupText" class="mono" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea></label>
+    <div class="sheet-actions"><button type="button" class="btn btn-quiet" id="copyBtn">Copy</button><button type="button" class="btn btn-quiet" id="restoreBtn">Restore</button></div>
+    <div class="sheet-actions"><button type="button" class="btn btn-primary" data-close>Done</button></div>
+    <p class="msg" id="backupMsg" role="status"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden role="status"><span id="toastText"></span><button id="toastUndo">Undo</button></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- settings ---------- */
+  var DEFAULTS = { owner: 'hammondtimothy', repo: 'library-data', path: 'library.json', branch: 'main' };
+  var STATUSES = [
+    { id: 'unread', name: 'Not read' },
+    { id: 'next', name: 'Up next' },
+    { id: 'reading', name: 'Reading' },
+    { id: 'read', name: 'Read' }
+  ];
+  var FORMATS = ['Kindle', 'eBook', 'Audiobook', 'Print'];
+  var SOURCES = ["Tim's", "Wendy's", 'Kindle loan', 'BorrowBox', 'Audible', 'CloudBeats', 'Library'];
+  var DEVICES = ['iPhone', 'Fire', 'PC'];
+  var SHORT = { Audiobook: 'Audio' };
+  var HUES = { kindle: 205, ebook: 255, audiobook: 28, audio: 28, print: 120, "wendy's": 330, "tim's": 170,
+               'kindle loan': 190, borrowbox: 140, audible: 40, cloudbeats: 200, library: 90, 'not got': 0 };
+
+  // First-run Library, taken from Kindle Downloads.xlsx. Once the Library exists it lives in GitHub / on the device.
+  var SEED = {"books":[
+{"title":"Agatha Raisin and the Terrible Tourist","author":"M.C. Beaton","series":"Agatha Raisin","no":6,"year":2010,"format":"Audiobook","status":"read","id":"b001"},
+{"title":"Down the Hatch","author":"M.C. Beaton","series":"Agatha Raisin","no":32,"year":2022,"format":"Audiobook","status":"read","id":"b002"},
+{"title":"Devils Delight","author":"M.C. Beaton","series":"Agatha Raisin","no":33,"year":2023,"format":"Audiobook","status":"read","id":"b003"},
+{"title":"The Christmas Murder Game","author":"Alexandra Benedict","year":2021,"format":"eBook","status":"read","id":"b004"},
+{"title":"Gabriel's Moon","author":"William Boyd","year":2024,"format":"Audiobook","source":"Audible","status":"read","id":"b005"},
+{"title":"The Predicament","author":"William Boyd","year":2025,"format":"Audiobook","source":"Audible","status":"read","id":"b006"},
+{"title":"The Crossing","author":"Matt Brolly","series":"Detective Louise Blackwell","no":1,"year":2020,"format":"Kindle","source":"Kindle loan","status":"unread","got":true,"id":"b007"},
+{"title":"Date with Death","author":"Julia Chapman","series":"Dales Detective","no":1,"year":2017,"format":"Audiobook","status":"read","id":"b008"},
+{"title":"Date with Malice","author":"Julia Chapman","series":"Dales Detective","no":2,"year":2017,"format":"Audiobook","status":"read","id":"b009"},
+{"title":"Date with Mystery","author":"Julia Chapman","series":"Dales Detective","no":3,"year":2018,"format":"Audiobook","status":"read","id":"b010"},
+{"title":"Date with Poison","author":"Julia Chapman","series":"Dales Detective","no":4,"year":2019,"format":"Audiobook","status":"read","id":"b011"},
+{"title":"Date with Danger","author":"Julia Chapman","series":"Dales Detective","no":5,"year":2020,"format":"Audiobook","status":"read","id":"b012"},
+{"title":"Date with Deceit","author":"Julia Chapman","series":"Dales Detective","no":6,"year":2021,"format":"Audiobook","status":"read","id":"b013"},
+{"title":"Date with Betrayal","author":"Julia Chapman","series":"Dales Detective","no":7,"year":2022,"format":"Audiobook","status":"read","id":"b014"},
+{"title":"Date with Evil","author":"Julia Chapman","series":"Dales Detective","no":8,"year":2023,"format":"Audiobook","status":"read","id":"b015"},
+{"title":"Date with Justice","author":"Julia Chapman","series":"Dales Detective","no":9,"year":2024,"format":"Audiobook","status":"read","id":"b016"},
+{"title":"Date with Destiny","author":"Julia Chapman","series":"Dales Detective","no":10,"year":2025,"format":"Audiobook","status":"read","id":"b017"},
+{"title":"The Heiress of Linn Hagh","author":"Karen Charlton","series":"Detective Lavender","no":1,"year":2015,"format":"Kindle","status":"read","id":"b018"},
+{"title":"The Sans Pareil Mystery","author":"Karen Charlton","series":"Detective Lavender","no":2,"year":2015,"format":"Kindle","status":"read","id":"b019"},
+{"title":"The Sculthorpe Murder","author":"Karen Charlton","series":"Detective Lavender","no":3,"year":2016,"format":"Kindle","status":"read","id":"b020"},
+{"title":"Plague Pits & River Bones","author":"Karen Charlton","series":"Detective Lavender","no":4,"year":2018,"format":"Kindle","status":"read","id":"b021"},
+{"title":"Murder in Park Lane","author":"Karen Charlton","series":"Detective Lavender","no":5,"year":2019,"format":"Kindle","status":"read","id":"b022"},
+{"title":"The Willow Marsh Murder","author":"Karen Charlton","series":"Detective Lavender","no":6,"year":2020,"format":"Kindle","status":"read","id":"b023"},
+{"title":"Killing Floor","author":"Lee Child","series":"Jack Reacher","no":1,"year":1997,"status":"unread","notes":"Chronological order: 5; Though the first published novel, it is the fifth one in terms of the in-story chronology. This novel was adapted for the first season of the 2022 series, Reacher starring Alan Ritchson in the titular role.","about":"Jack Reacher gets off a Greyhound bus in the fictional town of Margrave, Georgia, because he remembers that a blues musician named Blind Blake was interred there. Shortly after his arrival he is arrested in a local diner for murder. As he fights to prove his innocence Reacher learns the unidentified murder victim is his brother Joe, a Federal Government Agent working a case.","id":"b024"},
+{"title":"Die Trying","author":"Lee Child","series":"Jack Reacher","no":2,"year":1998,"format":"Audiobook","status":"read","notes":"Chronological order: 6","about":"Just as Reacher helps Holly Johnson, an attractive young woman struggling with her crutches on a Chicago street, they are both kidnapped at gunpoint. Reacher and the woman are thrown into a dark van and taken 2,000 miles across America, completely unaware why they were kidnapped and where they are going. Finding themselves trapped in a seemingly remote place, they must work together to find the answers.","id":"b025"},
+{"title":"Tripwire","author":"Lee Child","series":"Jack Reacher","no":3,"year":1999,"format":"Audiobook","status":"read","notes":"Chronological order: 7","about":"Reacher is in Key West, digging pools by hand and moonlighting as a bouncer for a topless bar. He discovers the body of a New York investigator hired by \"Mrs. Jacob\" to find him. He finds out that she is attorney Jodie Garber, daughter of General Leon Garber, Reacher's recently deceased mentor and surrogate father in the Army. She wants his help investigating her father's last project, a search on behalf of the elderly parents of their military MIA son. Having inherited a house and gained a steady girlfriend, Reacher contemplates a sedentary life as he and Jodie find themselves hunted by a psychopath businessman and military criminal crippled in the Vietnam War, who has a shadowy business and other secrets to protect.","id":"b026"},
+{"title":"The Visitor","author":"Lee Child","series":"Jack Reacher","no":4,"year":2000,"format":"Audiobook","status":"read","notes":"US title: Running Blind; Chronological order: 8","about":"Two women are found dead in their own homes—in baths filled with Army-issue camouflage paint, their bodies completely unmarked. Jack Reacher knew them, and he knows that they both left the Army under dubious circumstances, both victims of sexual harassment. Reacher is under suspicion and arrested. As a former US military policeman, a loner and a drifter, he matches the psychological criminal profile prepared by FBI Special Agent Julia Lamarr. When another woman is killed the same way while Reacher is under surveillance, he is released but pressured into helping the murder investigation. He has to find out what they have in common and why someone would kill more.","id":"b027"},
+{"title":"Echo Burning","author":"Lee Child","series":"Jack Reacher","no":5,"year":2001,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 9","about":"Reacher hitches a ride in Texas. Carmen, the driver, is a mother of a young girl and is trapped in an abusive marriage. She requests Reacher's help. After some deliberation Reacher consents. However, at her remote ranch in Echo County Reacher encounters lies, prejudice and hatred climaxing in Carmen being arrested for the murder of her husband. With Carmen's true motives cast into doubt, Reacher finds himself investigating the truth.","id":"b028"},
+{"title":"Without Fail","author":"Lee Child","series":"Jack Reacher","no":6,"year":2002,"format":"Audiobook","status":"read","notes":"Chronological order: 10","about":"Reacher arrives in Atlantic City, New Jersey, and is intercepted by Mary Ellen (M. E.) Froelich, a beautiful Secret Service agent. She has a special request: that Reacher tell her the various ways, were he an actual assassin, in which he could kill the vice-president; being made aware of any such methods would help her considerably in tightening her security detail in order to protect the Vice-president's life. He accepts the challenge, enlisting old colleague Frances Neagley to help carry out the mission. Suspicious and threatening letters have been sent to the vice-president and intercepted by his protective team. Together, they attempt to find those responsible.","id":"b029"},
+{"title":"Persuader","author":"Lee Child","series":"Jack Reacher","no":7,"year":2003,"source":"Wendy's","status":"unread","got":true,"notes":"Chronological order: 11; This novel has been adapted for the third season of the series, Reacher","about":"Walking along the street, Reacher sees Francis Xavier Quinn, a man who should be dead, as he was responsible for the murder of two of Reacher's colleagues ten years ago. Now a chance encounter outside Boston's Symphony Hall shows Reacher that Quinn got away with murder. Reacher teams up with the DEA to penetrate a smuggling ring to get back at Quinn.","id":"b030"},
+{"title":"The Enemy","author":"Lee Child","series":"Jack Reacher","no":8,"year":2004,"format":"Audiobook","status":"read","notes":"Chronological order: 1; This is the first novel chronologically.[3]","about":"On New Year's Day, 1990, in a North Carolina motel, a two-star general is found dead, suspected to have suffered a heart attack while engaging in coitus with a prostitute. Within minutes, Reacher is ordered to contain the situation to prevent embarrassment to the US Army. But matters escalate when Reacher discovers the general's briefcase is missing and is tasked with recovering an important agenda that it had contained.","id":"b031"},
+{"title":"One Shot","author":"Lee Child","series":"Jack Reacher","no":9,"year":2005,"status":"unread","notes":"Chronological order: 12; This novel was adapted for the screen in 2012 as Jack Reacher, with Tom Cruise in the title role. In the TV series continuity, the events of One Shot are implied to have occurred between seasons 1 and 2.","about":"In an innocent heartland city, five murders are committed by an expert sniper. The police quickly identify and arrest a suspect, James Barr, and build a slam-dunk case with iron-clad evidence. But the accused man claims he's innocent and says, \"Get Jack Reacher.\" Reacher himself sees the news report and turns up in the city. Barr's defense attorney is relieved, but Reacher has come to bury Barr. Shocked by the request of the accused, Reacher sets out to confirm for himself the absolute certainty of the man's guilt, but comes up with more than he bargained for.","id":"b032"},
+{"title":"The Hard Way","author":"Lee Child","series":"Jack Reacher","no":10,"year":2006,"status":"unread","notes":"Chronological order: 13","about":"After witnessing an exchange of $1,000,000. Jack Reacher is hired by the underhanded director of a private military company to rescue his wife and stepchild, who appear to have been kidnapped. Reacher, enlisting the help of an ex-FBI private investigator, uncovers clues that might lead to a rescue, learning about the director's mysterious past in the process. The investigation leads him to the truth, and ultimately engage in a gun battle on a farm in Norfolk, England. The novel is set primarily in New York City.","id":"b033"},
+{"title":"Bad Luck and Trouble","author":"Lee Child","series":"Jack Reacher","no":11,"year":2007,"status":"unread","notes":"Chronological order: 14; This novel was adapted for season 2 of the Reacher television series.","about":"When someone makes a small anonymous deposit into Reacher's bank account, it triggers his fixation for maths and his investigative instincts. Reacher deduces that the deposit is a signal only the eight former members of his elite team of army investigators would use. Obsessed with math like Reacher, Frances Neagley locates him because of the brutal death of one of their own. They race to reunite with the survivors of their old team and raise the living, bury the dead, and connect the dots in a mystery that grows more complex with more murders. With the lives of those Reacher considers family at stake, his usual emotionless demeanor breaks and he says of the killers, \"They are dead men walking.\" The team falls into their old roles and routines with ease, their motto still their sacred rule: You do not mess with the Special Investigators.","id":"b034"},
+{"title":"Nothing to Lose","author":"Lee Child","series":"Jack Reacher","no":12,"year":2008,"format":"Print","source":"Library","status":"read","notes":"Chronological order: 15; Also as ebook","about":"Traveling from the town of Hope, Colorado to the neighboring town of Despair, Reacher finds that he is an unwelcome visitor, which fuels his curiosity. Reacher decides to investigate the mystery behind the town's unwelcoming disposition towards visitors, unraveling in the process the secrets of Thurman, a powerful businessman who has employed the majority of the population of Despair to work in his recycling factory.","id":"b035"},
+{"title":"Gone Tomorrow","author":"Lee Child","series":"Jack Reacher","no":13,"year":2009,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 16","about":"During a late night subway ride, Reacher becomes troubled by one of his fellow passengers. Checking against his mental list for suicide bombers, he comes to the conclusion that the fifth is one. He is puzzled with her choice of timing and place, as it is not crowded; on the contrary the subway was exceedingly empty. He reasons with her, but she shoots herself; thereby proving Reacher wrong when he concluded she was a bomber. His determination to discover why she killed herself forms the plot of the story.","id":"b036"},
+{"title":"61 Hours","author":"Lee Child","series":"Jack Reacher","no":14,"year":2010,"format":"Print","source":"Wendy's","status":"read","notes":"Chronological order: 17","about":"In South Dakota, a tourist bus crashes during a savage snow storm with Jack Reacher in it. Reacher gets caught up in a hunt for a murderer and the protection of a key witness.","id":"b037"},
+{"title":"Worth Dying For","author":"Lee Child","series":"Jack Reacher","no":15,"year":2010,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 18","about":"Reacher arrives late one night in a rural Nebraska town. In the town's fading motel bar he overhears a drunk doctor's refusal to attend a victim of domestic abuse. Reacher intervenes, getting the doctor to attend to the victim while breaking the nose of the husband responsible for the abuse. It turns out that the husband is the scion of the powerful and rich Duncan clan, which maintains authority in that part of Nebraska. Reacher's intervention causes him to end up embroiled in a smuggling ring and an unsolved disappearance from twenty-five years prior.","id":"b038"},
+{"title":"The Affair","author":"Lee Child","series":"Jack Reacher","no":16,"year":2011,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 4","about":"March 1997. Six months before the events of Killing Floor. Jack Reacher is still in the army, and there is big trouble in a small town in Mississippi, where a soldier's girlfriend is found with her throat cut from ear to ear. Reacher must determine whether the killer is local, or from nearby Fort Kelham, a large base used by elite Army Rangers. Reacher's orders are to go undercover, keep his distance, and monitor the investigation. The army's official investigation and Reacher's undercover search point to different suspects, which puts pressure on Reacher, who must decide whether to speak out.","id":"b039"},
+{"title":"A Wanted Man","author":"Lee Child","series":"Jack Reacher","no":17,"year":2012,"format":"Audiobook","status":"read","notes":"Chronological order: 19","about":"To get to Virginia, Reacher hitches a ride from a group of three—two men and a woman. An hour behind them, the FBI descends on an old pumping station where a man was stabbed to death—the knife work professional, the killers nowhere to be seen. At the same time Reacher discovers the woman appears to be kidnapped and that the two men are the kidnappers. Reacher now finds himself tied to a volatile situation and it is up to him to try and defuse it.","id":"b040"},
+{"title":"Never Go Back","author":"Lee Child","series":"Jack Reacher","no":18,"year":2013,"format":"Audiobook","status":"read","notes":"Chronological order: 20; This novel was adapted for the screen in 2016 as Jack Reacher: Never Go Back, with Tom Cruise reprising the title role. In the TV series continuity, the events of Never Go Back are implied to have occurred between seasons 2 and 3.","about":"Culminating the story arc extending from 61 Hours, Reacher makes it to his destination in northeastern Virginia: the headquarters of his old unit, the 110th MP. On arriving though, Reacher finds out that the new commanding officer, Major Susan Turner, has been arrested. Soon he too finds himself taken into custody, pending the trial of two crimes he allegedly committed while he was in the army. Reacher and Turner set out on a journey; Turner in hopes of clearing her name and Reacher to prove the charges fraudulent or if true then atone for them.","id":"b041"},
+{"title":"Personal","author":"Lee Child","series":"Jack Reacher","no":19,"year":2014,"format":"Audiobook","source":"Wendy's","status":"unread","got":true,"notes":"Chronological order: 21","about":"Reacher is tasked with finding out the person responsible for taking a long-distance shot at the French President, one of the suspects being a man Reacher tracked down once and put in jail sixteen years back for murder.","id":"b042"},
+{"title":"Make Me","author":"Lee Child","series":"Jack Reacher","no":20,"year":2015,"format":"Audiobook","status":"read","notes":"Chronological order: 22","about":"Reacher makes a stop in an agrarian town called Mother's Rest. There a woman, Michelle Chang, enlists his help to find a missing colleague.","id":"b043"},
+{"title":"Night School","author":"Lee Child","series":"Jack Reacher","no":21,"year":2016,"format":"Audiobook","status":"read","notes":"Chronological order: 3","about":"Early 1996 finds Reacher, still in the army and fresh off a successful mission, placed into a top-secret multi-agency task force. A CIA informant in a Jihadist sleeper cell in Hamburg, Germany, has relayed the message \"The American wants a hundred million dollars\". With little else to go on, Reacher and his new associates are tasked with finding the buyer and the seller and determining what is being sold. Along with his longtime right-hand woman Sergeant Frances Neagley, Reacher heads to recently reunified Germany to get to the heart of the matter, and he quickly finds himself skirting neo-Nazi elements as he pursues the Middle-Eastern terrorists and the American traitor.","id":"b044"},
+{"title":"The Midnight Line","author":"Lee Child","series":"Jack Reacher","no":22,"year":2017,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 23","about":"This story directly follows Make Me, when Michelle Chang parts company with Jack Reacher. The book was published after the novella \"Too Much Time\" that is included in the collection of short stories in No Middle Name Released in May 2017. Jack Reacher sees a West Point Graduation ring in a pawn shop and buys it, determined to restore it to its original owner. He supposes the owner had some financial problems that caused the pawn sale, because nobody who earned it at West Point would willingly part with it unless they faced necessity.","id":"b045"},
+{"title":"Past Tense","author":"Lee Child","series":"Jack Reacher","no":23,"year":2018,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 24","about":"Jack Reacher takes a detour to Laconia, NH, to visit his father's hometown. During his visit he learns about his father's past and helps a couple who stumble into a motel that turns out to be dangerous.","id":"b046"},
+{"title":"Blue Moon","author":"Lee Child","series":"Jack Reacher","no":24,"year":2019,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 25","about":"Jack Reacher steps out of a bus to help a potential victim and then finds himself in the thick of a turf war between two rival gangs.","id":"b047"},
+{"title":"The Sentinel","author":"Lee Child","series":"Jack Reacher","no":25,"year":2020,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 26","about":"Jack Reacher hitches a ride to Pleasantville where he steps right into the middle of a kidnapping.","id":"b048"},
+{"title":"Better Off Dead","author":"Lee Child","series":"Jack Reacher","no":26,"year":2021,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 27","about":"Reacher is heading to San Francisco and comes across a wrecked car near a small border town in Arizona. He helps the female occupant who is on a quest to find her twin brother. But the brother turns out to be a violent criminal.","id":"b049"},
+{"title":"No Plan B","author":"Lee Child","series":"Jack Reacher","no":27,"year":2022,"format":"Audiobook","source":"Wendy's","status":"read","notes":"Chronological order: 28","about":"A woman throws herself in front of a bus. Although seemingly suicide, Jack Reacher sees what really happened - a man pushing the victim to her death and stealing her bag. He follows the killer and discovers the event is part of a much larger, secret conspiracy.","id":"b050"},
+{"title":"The Secret","author":"Lee Child","series":"Jack Reacher","no":28,"year":2023,"status":"unread","notes":"Chronological order: 2","about":"It is 1992. Scientists formerly employed by the US government are dying in suspicious circumstances. Leaders in the defense department mobilize a multi-agency task force, including the recently demoted Captain Reacher.","id":"b051"},
+{"title":"In Too Deep","author":"Lee Child","series":"Jack Reacher","no":29,"year":2024,"format":"Audiobook","status":"read","notes":"Chronological order: 29","about":"Jack Reacher awoke in darkness, bound and alone. His arm throbbed, a searing reminder of injury. Valuables vanished, memory a blank slate. His last memory: a ride, a crash, a dead driver. A grim scene, a puzzle he couldn't solve. Mistaken for an accomplice, Reacher's wounds are tended. He becomes the target of interrogation, a captive with no answers.","id":"b052"},
+{"title":"Exit Strategy","author":"Lee Child","series":"Jack Reacher","no":30,"year":2025,"format":"Audiobook","status":"unread","got":true,"about":"Jack Reacher is in a Baltimore coffee shop and receives a message from a stranger.","id":"b053"},
+{"title":"The Boy from the Woods","author":"Harlan Coben","year":2020,"format":"Audiobook","status":"unread","got":true,"id":"b054"},
+{"title":"Poison at the Village Show","author":"Catherine Coles","series":"Martha Miller","no":1,"year":2025,"format":"Kindle","status":"read","id":"b055"},
+{"title":"The Whitby Murders","author":"J.R. Ellis","series":"Yorkshire Murder","no":6,"year":2021,"format":"Kindle","status":"read","id":"b056"},
+{"title":"The Great Gatsby","author":"F. Scott Fitzgerald","year":2013,"format":"Kindle","status":"unread","got":true,"id":"b057"},
+{"title":"Never","author":"Ken Follett","year":2021,"format":"Audiobook","status":"unread","got":true,"id":"b058"},
+{"title":"Pillars of the Earth","author":"Ken Follett","series":"Kingsbridge","no":1,"year":1989,"format":"Audiobook","status":"unread","got":true,"id":"b059"},
+{"title":"The Northerners: A History","author":"Brian Groom","year":2022,"format":"Audiobook","status":"read","id":"b060"},
+{"title":"The Appeal","author":"Janice Hallett","year":2021,"format":"eBook","status":"unread","got":true,"id":"b061"},
+{"title":"Fatherland","author":"Robert Harris","year":1991,"format":"Print","status":"read","id":"b062"},
+{"title":"Enigma","author":"Robert Harris","year":1995,"format":"Print","status":"read","id":"b063"},
+{"title":"Archangel","author":"Robert Harris","year":1998,"format":"Print","status":"read","id":"b064"},
+{"title":"Pompeii","author":"Robert Harris","year":2003,"format":"Print","status":"read","id":"b065"},
+{"title":"The Ghost","author":"Robert Harris","year":2007,"format":"Print","status":"read","id":"b066"},
+{"title":"The Fear Index","author":"Robert Harris","year":2011,"format":"Print","status":"read","notes":"Also on Kindle","id":"b067"},
+{"title":"An Officer and a Spy","author":"Robert Harris","year":2013,"format":"Print","status":"read","notes":"Also on Kindle","id":"b068"},
+{"title":"Conclave","author":"Robert Harris","year":2016,"status":"read","notes":"Seen the film","id":"b069"},
+{"title":"Munich","author":"Robert Harris","year":2017,"format":"Audiobook","source":"Audible","status":"read","id":"b070"},
+{"title":"The Second Sleep","author":"Robert Harris","year":2019,"format":"Audiobook","status":"read","id":"b071"},
+{"title":"V2","author":"Robert Harris","year":2020,"format":"Print","status":"read","id":"b072"},
+{"title":"Act of Oblivion","author":"Robert Harris","year":2022,"format":"Audiobook","status":"read","id":"b073"},
+{"title":"Precipice","author":"Robert Harris","year":2024,"format":"Audiobook","status":"read","id":"b074"},
+{"title":"Agrippa","author":"Robert Harris","year":2026,"format":"Audiobook","status":"read","id":"b075"},
+{"title":"Imperium","author":"Robert Harris","series":"Cicero","no":1,"year":2006,"format":"Print","status":"read","id":"b076"},
+{"title":"Conspirata / Lustrum","author":"Robert Harris","series":"Cicero","no":2,"year":2009,"format":"Print","status":"read","id":"b077"},
+{"title":"Dictator","author":"Robert Harris","series":"Cicero","no":3,"year":2016,"format":"Print","status":"unread","got":true,"notes":"Not sure if read","id":"b078"},
+{"title":"Vietnam","author":"Max Hastings","year":2018,"format":"Kindle","status":"unread","got":true,"id":"b079"},
+{"title":"Operation Pedestal","author":"Max Hastings","year":2021,"format":"Kindle","source":"Kindle loan","status":"read","id":"b080"},
+{"title":"Murder on Lake Garda","author":"Tom Hindle","year":2024,"format":"eBook","status":"read","id":"b081"},
+{"title":"Cassino '44: The Bloodiest Battle of the Italian Campaign","author":"James Holland","year":2024,"format":"Kindle","status":"read","id":"b082"},
+{"title":"Killing Jericho","author":"William Hussey","series":"Jericho","no":1,"year":2023,"format":"Audiobook","status":"read","id":"b083"},
+{"title":"Jericho's Dead","author":"William Hussey","series":"Jericho","no":2,"year":2024,"format":"eBook","status":"read","id":"b084"},
+{"title":"Burying Jericho","author":"William Hussey","series":"Jericho","no":3,"year":2025,"format":"eBook","status":"read","id":"b085"},
+{"title":"Not Quite Nice","author":"Celia Imrie","year":2015,"format":"eBook","status":"read","id":"b086"},
+{"title":"Nice Work (If You Can Get It)","author":"Celia Imrie","year":2016,"format":"eBook","status":"read","id":"b087"},
+{"title":"A Nice Cup of Tea","author":"Celia Imrie","year":2019,"format":"eBook","status":"read","id":"b088"},
+{"title":"Holy Island","author":"L.J.Ross","series":"DCI Ryan","no":1,"year":2015,"format":"Audiobook","status":"read","id":"b089"},
+{"title":"Cuthberts Way","author":"L.J.Ross","series":"DCI Ryan","no":17,"year":2020,"format":"Audiobook","status":"read","id":"b090"},
+{"title":"The Girl with the Dragon Tattoo","author":"Steig Larsen","year":2010,"format":"Kindle","status":"unread","got":true,"id":"b091"},
+{"title":"Build Your Fortune in the Fifth Era","author":"Mathew LeMerle","year":2017,"format":"Kindle","status":"unread","got":true,"id":"b092"},
+{"title":"Prisoners of Geography","author":"Tim Marshall","year":2021,"format":"Kindle","status":"unread","got":true,"id":"b093"},
+{"title":"A Raid Over Berlin","author":"John Martin","year":2018,"format":"Kindle","source":"Kindle loan","status":"unread","got":true,"id":"b094"},
+{"title":"Hotel Avocado","author":"Bob Mortimer","year":2024,"format":"Audiobook","source":"Audible","status":"read","id":"b095"},
+{"title":"The Long Shoe","author":"Bob Mortimer","year":2025,"format":"Audiobook","source":"Audible","status":"read","id":"b096"},
+{"title":"An Act of Kindness","author":"Barbara Nadel","series":"Hakim and Arnold","no":2,"year":2013,"format":"Kindle","status":"read","id":"b097"},
+{"title":"Dead of Night","author":"Barbara Nadel","series":"Inspector Ikmen","no":14,"year":2012,"format":"Kindle","status":"read","id":"b098"},
+{"title":"Thursday Murder Club","author":"Richard Osman","series":"Thursday Murder Club","no":1,"year":2020,"format":"Audiobook","status":"read","id":"b099"},
+{"title":"The Man Who Died Twice","author":"Richard Osman","series":"Thursday Murder Club","no":2,"year":2021,"format":"Audiobook","status":"read","id":"b100"},
+{"title":"Bullet That Missed","author":"Richard Osman","series":"Thursday Murder Club","no":3,"year":2022,"format":"Audiobook","status":"read","id":"b101"},
+{"title":"The Last Devil to Die","author":"Richard Osman","series":"Thursday Murder Club","no":4,"year":2023,"format":"Audiobook","status":"read","id":"b102"},
+{"title":"The Impossible Fortune","author":"Richard Osman","series":"Thursday Murder Club","no":5,"year":2025,"format":"Audiobook","source":"Audible","status":"read","id":"b103"},
+{"title":"We Solve Murders","author":"Richard Osman","series":"We Solve Murders","no":1,"year":2024,"format":"Audiobook","status":"read","id":"b104"},
+{"title":"Britains Great War","author":"Jeremy Paxman","year":2014,"format":"Audiobook","status":"unread","got":true,"id":"b105"},
+{"title":"Broken Heartlands: A Journey Through Labour's Lost England","author":"Sebastion Payne","year":2021,"format":"Kindle","status":"unread","got":true,"id":"b106"},
+{"title":"The Rise: A Short Story","author":"Ian Rankin","year":2023,"format":"Kindle","source":"Kindle loan","status":"read","id":"b107"},
+{"title":"Knots and Crosses","author":"Ian Rankin","series":"Inspector Rebus","no":1,"year":1987,"format":"Print","status":"read","id":"b108"},
+{"title":"Hide and Seek","author":"Ian Rankin","series":"Inspector Rebus","no":2,"year":1991,"format":"Print","status":"read","id":"b109"},
+{"title":"Tooth and Nail","author":"Ian Rankin","series":"Inspector Rebus","no":3,"year":1992,"format":"Print","status":"read","id":"b110"},
+{"title":"Strip Jack","author":"Ian Rankin","series":"Inspector Rebus","no":4,"year":1992,"format":"Print","status":"read","id":"b111"},
+{"title":"The Black Book","author":"Ian Rankin","series":"Inspector Rebus","no":5,"year":1993,"format":"Print","status":"read","id":"b112"},
+{"title":"Mortal Causes","author":"Ian Rankin","series":"Inspector Rebus","no":6,"year":1994,"format":"Print","status":"read","id":"b113"},
+{"title":"Let It Bleed","author":"Ian Rankin","series":"Inspector Rebus","no":7,"year":1996,"format":"Print","status":"read","id":"b114"},
+{"title":"Black & Blue","author":"Ian Rankin","series":"Inspector Rebus","no":8,"year":1997,"format":"Print","status":"read","id":"b115"},
+{"title":"The Hanging Garden","author":"Ian Rankin","series":"Inspector Rebus","no":9,"year":1998,"format":"Print","status":"read","id":"b116"},
+{"title":"Dead Souls","author":"Ian Rankin","series":"Inspector Rebus","no":10,"year":1999,"format":"Print","status":"read","id":"b117"},
+{"title":"Set in Darkness","author":"Ian Rankin","series":"Inspector Rebus","no":11,"year":2000,"format":"Print","status":"read","id":"b118"},
+{"title":"The Falls","author":"Ian Rankin","series":"Inspector Rebus","no":12,"year":2001,"format":"Print","status":"read","id":"b119"},
+{"title":"Resurrection Men","author":"Ian Rankin","series":"Inspector Rebus","no":13,"year":2002,"format":"Print","status":"read","id":"b120"},
+{"title":"A Question of Blood","author":"Ian Rankin","series":"Inspector Rebus","no":14,"year":2003,"format":"Print","status":"read","id":"b121"},
+{"title":"Fleshmarket Close","author":"Ian Rankin","series":"Inspector Rebus","no":15,"year":2004,"format":"Print","status":"read","id":"b122"},
+{"title":"The Naming of the Dead","author":"Ian Rankin","series":"Inspector Rebus","no":16,"year":2006,"format":"Print","status":"read","id":"b123"},
+{"title":"Exit Music","author":"Ian Rankin","series":"Inspector Rebus","no":17,"year":2007,"format":"Print","status":"read","id":"b124"},
+{"title":"Standing in Another Man's Grave","author":"Ian Rankin","series":"Inspector Rebus","no":18,"year":2012,"format":"Print","status":"read","id":"b125"},
+{"title":"Saints of the Shadow Bible","author":"Ian Rankin","series":"Inspector Rebus","no":19,"year":2013,"format":"Print","status":"read","id":"b126"},
+{"title":"Even Dogs in the Wild","author":"Ian Rankin","series":"Inspector Rebus","no":20,"year":2015,"format":"Print","status":"read","id":"b127"},
+{"title":"Rather Be the Devil","author":"Ian Rankin","series":"Inspector Rebus","no":21,"year":2016,"format":"Print","status":"read","id":"b128"},
+{"title":"In a House of Lies","author":"Ian Rankin","series":"Inspector Rebus","no":22,"year":2018,"format":"Print","status":"read","id":"b129"},
+{"title":"A Song for the Dark Times","author":"Ian Rankin","series":"Inspector Rebus","no":23,"year":2020,"format":"Print","status":"read","id":"b130"},
+{"title":"A Heart Full of Headstones","author":"Ian Rankin","series":"Inspector Rebus","no":24,"year":2022,"format":"Kindle","status":"read","id":"b131"},
+{"title":"Midnight and Blue","author":"Ian Rankin","series":"Inspector Rebus","no":25,"year":2024,"format":"Kindle","status":"unread","got":true,"id":"b132"},
+{"title":"Seeds of Murder","author":"Rosie Sandler","series":"Gardener","no":1,"year":2023,"format":"Audiobook","status":"unread","got":true,"id":"b133"},
+{"title":"Death comes to Marlow","author":"Robert Thorogood","series":"Marlow Murder Club","no":2,"year":2023,"format":"eBook","status":"read","id":"b134"},
+{"title":"A Shot in the Dark","author":"Lynne Truss","series":"Constable Twitten","no":1,"year":2018,"format":"Audiobook","source":"Audible","status":"read","id":"b135"},
+{"title":"The Man That Got Away","author":"Lynne Truss","series":"Constable Twitten","no":2,"year":2019,"format":"Audiobook","source":"Audible","status":"read","id":"b136"},
+{"title":"Murder by Milk Bottle","author":"Lynne Truss","series":"Constable Twitten","no":3,"year":2020,"format":"Audiobook","status":"read","id":"b137"},
+{"title":"Psycho by the Sea","author":"Lynne Truss","series":"Constable Twitten","no":4,"year":2021,"format":"Audiobook","source":"Audible","status":"read","id":"b138"},
+{"title":"The Spitfire Murders","author":"Anna Elliott, Charles Veley","series":"Homefront Sleuths","no":3,"year":2025,"format":"Audiobook","source":"Audible","status":"read","id":"b139"},
+{"title":"Twenty Thousand Leagues Under the Sea","author":"Jules Verne","year":2024,"format":"Kindle","status":"read","id":"b140"},
+{"title":"The Art of Murder","author":"Fiona Walker","series":"Village Detectives","no":1,"year":2024,"format":"Kindle","source":"Kindle loan","status":"read","id":"b141"},
+{"title":"Vulcan 607","author":"Roland White","year":2018,"format":"Audiobook","status":"read","id":"b142"},
+{"title":"Durham City in the Great War","author":"Stephen Wynn","year":2017,"format":"eBook","status":"read","id":"b143"},
+{"title":"FM 44-80, VISUAL AIRCRAFT RECOGNITION","year":1996,"format":"Kindle","status":"read","id":"b144"}],"follow":["Lee Child","Ian Rankin","Julia Chapman","Robert Harris"]};
+
+  var $ = function (id) { return document.getElementById(id); };
+  var K = { cfg: 'lib_cfg', base: 'lib_base', sha: 'lib_sha', queue: 'lib_queue', ui: 'lib_ui', synced: 'lib_synced' };
+  function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* still works for this visit */ } }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function uid() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  var cfg = load(K.cfg, null);                 // {token, device, owner, repo, path, branch}
+  var base = load(K.base, null);               // last copy confirmed on GitHub (or the starting list)
+  var baseSha = load(K.sha, null);
+  var queue = load(K.queue, []);               // changes not yet saved to GitHub
+  var ui = load(K.ui, { tab: 'now', closed: {}, openOther: {}, filter: 'all', unreadOnly: false, q: '', qRead: '' });
+  var lastSynced = load(K.synced, null);
+  var syncState = { s: 'idle', msg: '' };
+  var cache = null;
+
+  function fresh() { return { version: 1, books: clone(SEED.books), follow: clone(SEED.follow) }; }
+  if (!base) base = fresh();
+
+  /* ---------- every change is a small "op", replayed on top of the latest GitHub copy ---------- */
+  function byId(d, id) { for (var i = 0; i < d.books.length; i++) if (d.books[i].id === id) return d.books[i]; return null; }
+  function applyOp(d, op) {
+    switch (op.t) {
+      case 'add': if (!byId(d, op.b.id)) d.books.push(clone(op.b)); break;
+      case 'set': { var b = byId(d, op.id); if (b) Object.keys(op.f).forEach(function (k) { if (op.f[k] === '' || op.f[k] == null || op.f[k] === false) delete b[k]; else b[k] = op.f[k]; }); break; }
+      case 'del': d.books = d.books.filter(function (x) { return x.id !== op.id; }); break;
+      case 'follow': d.follow = (d.follow || []).filter(function (a) { return a !== op.a; }); if (op.on) d.follow.push(op.a); break;
+      case 'bulk': (op.adds || []).forEach(function (b) { applyOp(d, { t: 'add', b: b }); }); (op.sets || []).forEach(function (s) { applyOp(d, { t: 'set', id: s.id, f: s.f }); }); break;
+      case 'replace': d.books = clone(op.d.books); d.follow = clone(op.d.follow || []); break;
+    }
+    return d;
+  }
+  function data() {
+    if (!cache) cache = queue.reduce(function (d, op) { return applyOp(d, op); }, clone(base));
+    return cache;
+  }
+  var syncTimer = null;
+  function commit(ops, keepRender) {
+    if (!Array.isArray(ops)) ops = [ops];
+    ops.forEach(function (op) { op.at = Date.now(); queue.push(op); });
+    store(K.queue, queue); cache = null;
+    if (!keepRender) render();
+    if (cfg) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1200); }
+    else renderSync();
+  }
+
+  /* ---------- GitHub sync (private data repo, one fine-grained token per device) ---------- */
+  function b64enc(s) { return btoa(unescape(encodeURIComponent(s))); }
+  function b64dec(s) { return decodeURIComponent(escape(atob(s.replace(/\n/g, '')))); }
+  function apiUrl(c) { c = c || cfg; return 'https://api.github.com/repos/' + c.owner + '/' + c.repo + '/contents/' + encodeURIComponent(c.path); }
+  function headers(c) { c = c || cfg; return { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; }
+
+  function pull(c) {
+    c = c || cfg;
+    return fetch(apiUrl(c) + '?ref=' + encodeURIComponent(c.branch || 'main') + '&t=' + Date.now(), { cache: 'no-store', headers: headers(c) }).then(function (r) {
+      if (r.status === 404) return { missing: true };
+      if (r.status === 401) throw new Error('GitHub token not accepted. Make a new one and reconnect.');
+      if (r.status === 403) throw new Error('The token has no access to ' + c.repo + '.');
+      if (!r.ok) throw new Error('GitHub error ' + r.status);
+      return r.json().then(function (j) { return { data: JSON.parse(b64dec(j.content)), sha: j.sha }; });
+    });
+  }
+  function describe(ops) {
+    var words = { add: 'add book', set: 'update book', del: 'remove book', follow: 'follow author', bulk: 'import books', replace: 'restore backup' };
+    if (!ops.length) return 'Create Library';
+    var o = ops[ops.length - 1];
+    var w = words[o.t] || o.t;
+    if (o.t === 'set' && o.f.status === 'read') w = 'mark read';
+    return w + (ops.length > 1 ? ' (+' + (ops.length - 1) + ' more)' : '');
+  }
+  function wait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
+  var syncing = false, syncAgain = false;
+  async function sync() {
+    if (!cfg || !cfg.token) return;
+    if (syncing) { syncAgain = true; return; }
+    syncing = true; setSync('syncing');
+    try {
+      for (var attempt = 0; attempt < 5; attempt++) {
+        var remote = await pull();
+        var remoteData = remote.missing ? fresh() : remote.data;
+        var n = queue.length;
+        if (n === 0 && !remote.missing) {
+          base = remoteData; baseSha = remote.sha; store(K.base, base); store(K.sha, baseSha); cache = null;
+          break;
+        }
+        var next = queue.slice(0, n).reduce(function (d, op) { return applyOp(d, op); }, clone(remoteData));
+        next.version = 1; next.updated = new Date().toISOString(); next.updatedBy = cfg.device || 'device';
+        var body = { message: (cfg.device || 'device') + ': ' + describe(queue.slice(0, n)), content: b64enc(JSON.stringify(next, null, 1)), branch: cfg.branch || 'main' };
+        if (!remote.missing) body.sha = remote.sha;
+        var r = await fetch(apiUrl(), { method: 'PUT', headers: Object.assign({}, headers(), { 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+        if (r.status === 409 || r.status === 422) { await wait(400 + Math.random() * 600); continue; } // another device saved first – retry on top
+        if (!r.ok) throw new Error('Could not save to GitHub (' + r.status + ')');
+        var j = await r.json();
+        base = next; baseSha = j.content.sha;
+        queue = queue.slice(n); cache = null;
+        store(K.base, base); store(K.sha, baseSha); store(K.queue, queue);
+        if (queue.length === 0) break;
+      }
+      lastSynced = new Date().toISOString(); store(K.synced, lastSynced);
+      setSync(queue.length ? 'pending' : 'ok');
+    } catch (e) {
+      setSync(navigator.onLine === false ? 'offline' : 'error', e.message);
+    } finally {
+      syncing = false;
+      render();
+      if (syncAgain) { syncAgain = false; setTimeout(sync, 300); }
+    }
+  }
+  function setSync(s, msg) { syncState = { s: s, msg: msg || '' }; renderSync(); }
+  function syncText() {
+    if (!cfg) return queue.length ? 'On this device only' : 'On this device only';
+    var s = syncState.s;
+    if (s === 'syncing') return 'Syncing…';
+    if (s === 'error') return '⚠︎ ' + syncState.msg;
+    if (s === 'offline') return 'Offline – will upload later';
+    if (queue.length) return 'Changes waiting to upload';
+    if (lastSynced) {
+      var d = new Date(lastSynced);
+      return 'Synced ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    }
+    return 'Connected';
+  }
+  function renderSync() {
+    var b = $('syncLine');
+    b.textContent = syncText();
+    b.className = 'sync' + (syncState.s === 'error' ? ' err' : '');
+  }
+
+  /* ---------- helpers ---------- */
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function surname(a) { if (!a) return 'zzzz'; var first = a.split(',')[0].trim().split(/\s+/); return (first[first.length - 1] + ' ' + a).toLowerCase(); }
+  function stripThe(t) { return (t || '').toLowerCase().replace(/^(the|a|an)\s+/, ''); }
+  function num(b) { var n = parseFloat(b.no); return isNaN(n) ? 9999 : n; }
+  function bookOrder(a, b) {
+    return surname(a.author).localeCompare(surname(b.author)) ||
+      (a.series || '~').localeCompare(b.series || '~') || num(a) - num(b) ||
+      (a.year || 9999) - (b.year || 9999) || stripThe(a.title).localeCompare(stripThe(b.title));
+  }
+  function isRead(b) { return b.status === 'read'; }
+  function statusOf(b) { return b.status || 'unread'; }
+  function chipFor(text, hueKey) {
+    var c = el('span', 'chip', text);
+    var hue = HUES[(hueKey || text).toLowerCase()];
+    if (hue != null) { c.setAttribute('data-hue', ''); c.style.setProperty('--h', hue); }
+    return c;
+  }
+  function chipOf(b) {
+    if (!isRead(b) && !b.got) return chipFor('Not got');
+    var f = b.format ? (SHORT[b.format] || b.format) : '';
+    var s = b.source || '';
+    if (s && f) return chipFor(f + ' · ' + s, s === "Wendy's" ? s : f);
+    if (s) return chipFor(s);
+    if (f) return chipFor(f);
+    return null;
+  }
+  function matches(b, q) {
+    if (!q) return true;
+    var hay = (b.title + ' ' + (b.author || '') + ' ' + (b.series || '') + ' ' + (b.notes || '') + ' ' + (b.source || '') + ' ' + (b.format || '')).toLowerCase();
+    return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function seriesLabel(b) { return b.series ? b.series + (b.no != null && b.no !== '' ? ' ' + b.no : '') : ''; }
+
+  var TICK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="#1B2E28" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.3 3.3L13 4.8"/></svg>';
+  var UP_SVG = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5L7 4.5l4 4"/></svg>';
+  var DOWN_SVG = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5l4 4 4-4"/></svg>';
+  var CHEV_SVG = '<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>';
+
+  /* A row: [tick or rank] title · note [chip] */
+  function bookRow(b, opts) {
+    opts = opts || {};
+    var read = isRead(b);
+    var li = el('li', 'row ' + (read ? 'is-read is-done' : 'is-unread') + (opts.queue ? ' is-queue' : '') + (b.id === opts.movedId ? ' just-moved' : ''));
+    li.dataset.id = b.id;
+    if (opts.rank != null) li.appendChild(el('span', 'rank', String(opts.rank)));
+    if (!opts.queue) {
+      var tick = el('button', 'tick');
+      tick.type = 'button';
+      tick.setAttribute('role', 'checkbox');
+      tick.setAttribute('aria-checked', read ? 'true' : 'false');
+      tick.setAttribute('aria-label', (read ? 'Mark as not read: ' : 'Mark as read: ') + b.title);
+      tick.innerHTML = '<span>' + TICK_SVG + '</span>';
+      tick.addEventListener('click', function () { toggleRead(b.id); });
+      li.appendChild(tick);
+    }
+    var body = el('button', 'body');
+    body.type = 'button';
+    body.setAttribute('aria-label', 'Open ' + b.title);
+    var text = el('span', 'text');
+    text.appendChild(el('span', 'title', b.title));
+    var note = opts.note ? opts.note(b) : '';
+    if (note) text.appendChild(el('span', 'note', note));
+    body.appendChild(text);
+    var chip = chipOf(b);
+    if (chip) body.appendChild(chip);
+    body.addEventListener('click', function () { openForm(b.id); });
+    li.appendChild(body);
+    if (opts.queue) {
+      [[-1, 'Move ' + b.title + ' up', UP_SVG], [1, 'Move ' + b.title + ' down', DOWN_SVG]].forEach(function (n) {
+        var btn = el('button', 'nudge');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', n[1]);
+        btn.innerHTML = n[2];
+        btn.disabled = n[0] < 0 ? opts.index === 0 : opts.index === opts.total - 1;
+        btn.addEventListener('click', function () { nudge(b.id, n[0]); });
+        li.appendChild(btn);
+      });
+    }
+    return li;
+  }
+  function groupBox(key, title, leftText, openByDefault, extraHead) {
+    var closed = ui.closed[key] != null ? ui.closed[key] : !openByDefault;
+    var g = el('section', 'group' + (closed ? ' is-closed' : ''));
+    var head = el('div', 'group-head');
+    var toggleBtn = el('button', '', null);
+    toggleBtn.type = 'button';
+    toggleBtn.style.cssText = 'all:unset;display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer';
+    toggleBtn.setAttribute('aria-expanded', closed ? 'false' : 'true');
+    toggleBtn.appendChild(el('h2', '', title));
+    toggleBtn.appendChild(el('span', 'left', leftText || ''));
+    toggleBtn.insertAdjacentHTML('beforeend', CHEV_SVG);
+    toggleBtn.addEventListener('click', function () { ui.closed[key] = !closed; store(K.ui, ui); render(); });
+    if (extraHead) head.appendChild(extraHead);
+    head.appendChild(toggleBtn);
+    g.appendChild(head);
+    return g;
+  }
+  function emptyNote(text) { return el('p', 'empty', text); }
+
+  /* ---------- views ---------- */
+  function render(movedId) {
+    var d = data();
+    var main = $('main');
+    var y = window.scrollY;
+    main.textContent = '';
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('is-on', t.dataset.tab === ui.tab); });
+    if (ui.tab === 'now') renderNow(main, d, movedId);
+    else if (ui.tab === 'authors') renderAuthors(main, d);
+    else if (ui.tab === 'read') renderRead(main, d);
+    else renderAll(main, d);
+    renderHeader(d);
+    renderSync();
+    window.scrollTo(0, y);
+  }
+
+  function renderHeader(d) {
+    var reading = d.books.filter(function (b) { return b.status === 'reading'; }).length;
+    var year = String(new Date().getFullYear());
+    var thisYear = d.books.filter(function (b) { return isRead(b) && (b.readOn || '').slice(0, 4) === year; }).length;
+    var readAll = d.books.filter(isRead).length;
+    $('tally').innerHTML = '';
+    $('tally').appendChild(document.createTextNode(d.books.length + ' books · ' + readAll + ' read · '));
+    var bEl = el('b', '', thisYear + ' in ' + year);
+    $('tally').appendChild(bEl);
+    $('heading').textContent = reading ? 'Library · reading ' + reading : 'Library';
+  }
+
+  function renderNow(main, d, movedId) {
+    var reading = d.books.filter(function (b) { return b.status === 'reading'; })
+      .sort(function (a, b) { return (a.started || '').localeCompare(b.started || ''); });
+    var g = groupBox('reading', 'Reading now', reading.length ? reading.length + (reading.length === 1 ? ' book' : ' books') : '', true);
+    if (!reading.length) g.appendChild(emptyNote('Nothing on the go. Open a book in Up next, Authors or All books and set it to Reading.'));
+    else {
+      var ul = el('ul', 'rows');
+      reading.forEach(function (b) { ul.appendChild(bookRow(b, { note: function (x) { return x.author || ''; } })); });
+      g.appendChild(ul);
+    }
+    main.appendChild(g);
+
+    var next = upNext(d);
+    var g2 = groupBox('next', 'Up next', next.length ? next.length + ' waiting' : '', true);
+    if (!next.length) g2.appendChild(emptyNote('Your reading queue is empty. Open any unread book and set it to Up next.'));
+    else {
+      var ul2 = el('ul', 'rows');
+      next.forEach(function (b, i) {
+        ul2.appendChild(bookRow(b, { queue: true, rank: i + 1, index: i, total: next.length, movedId: movedId, note: function (x) { return x.author || ''; } }));
+      });
+      g2.appendChild(ul2);
+    }
+    main.appendChild(g2);
+
+    // Recently finished, so a book ticked by mistake is easy to find
+    var recent = d.books.filter(function (b) { return isRead(b) && b.readOn; })
+      .sort(function (a, b) { return b.readOn.localeCompare(a.readOn); }).slice(0, 5);
+    if (recent.length) {
+      var g3 = groupBox('recent', 'Recently finished', '', true);
+      var ul3 = el('ul', 'rows');
+      recent.forEach(function (b) { ul3.appendChild(bookRow(b, { note: function (x) { return fmtDate(x.readOn); } })); });
+      g3.appendChild(ul3);
+      main.appendChild(g3);
+    }
+  }
+  function upNext(d) {
+    return d.books.filter(function (b) { return b.status === 'next'; })
+      .sort(function (a, b) { return (a.pos || 0) - (b.pos || 0); });
+  }
+  function fmtDate(iso) {
+    if (!iso) return '';
+    var p = iso.split('-');
+    var dt = new Date(+p[0], +p[1] - 1, +p[2] || 1);
+    return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function renderAuthors(main, d) {
+    var tools = el('div', 'tools');
+    var f = el('button', 'filter' + (ui.unreadOnly ? ' is-on' : ''), 'Unread only');
+    f.type = 'button';
+    f.addEventListener('click', function () { ui.unreadOnly = !ui.unreadOnly; store(K.ui, ui); render(); });
+    tools.appendChild(f);
+    tools.appendChild(el('span', 'count', '★ = authors you follow'));
+    main.appendChild(tools);
+
+    var authors = {};
+    d.books.forEach(function (b) { var a = b.author || 'Unknown author'; (authors[a] = authors[a] || []).push(b); });
+    var names = Object.keys(authors).sort(function (a, b) { return surname(a).localeCompare(surname(b)); });
+    var follow = d.follow || [];
+    var followed = names.filter(function (n) { return follow.indexOf(n) >= 0; });
+    var others = names.filter(function (n) { return follow.indexOf(n) < 0; });
+
+    followed.forEach(function (n) { main.appendChild(authorGroup(n, authors[n], true)); });
+    if (!followed.length) main.appendChild(emptyNote('Tap ☆ next to an author to follow them. Followed authors sit at the top, open.'));
+    if (others.length) {
+      main.appendChild(el('div', 'section-label', 'Other authors'));
+      others.forEach(function (n) { main.appendChild(authorGroup(n, authors[n], false)); });
+    }
+  }
+  function authorGroup(name, books, isFollowed) {
+    books = books.slice().sort(bookOrder);
+    var read = books.filter(isRead).length;
+    var star = el('button', 'star' + (isFollowed ? ' is-on' : ''), isFollowed ? '★' : '☆');
+    star.type = 'button';
+    star.setAttribute('aria-label', (isFollowed ? 'Stop following ' : 'Follow ') + name);
+    star.addEventListener('click', function () {
+      commit({ t: 'follow', a: name, on: !isFollowed });
+      toast(isFollowed ? 'Stopped following ' + name : 'Following ' + name, null);
+    });
+    var g = groupBox('a:' + name, name, read + ' of ' + books.length + ' read', isFollowed, star);
+    var shown = ui.unreadOnly ? books.filter(function (b) { return !isRead(b); }) : books;
+    if (!shown.length) g.appendChild(emptyNote('All read.'));
+    else {
+      var ul = el('ul', 'rows');
+      var lastSeries = null;
+      var multi = books.some(function (b) { return b.series; });
+      shown.forEach(function (b) {
+        var s = b.series || '';
+        if (multi && s !== lastSeries) { ul.appendChild(el('li', 'sub', s || 'Other books')); lastSeries = s; }
+        ul.appendChild(bookRow(b, { note: function (x) { return x.year ? String(x.year) : ''; }, rank: b.series && b.no != null ? b.no : (multi ? '' : null) }));
+      });
+      g.appendChild(ul);
+    }
+    var foot = el('div', 'group-foot');
+    var unread = books.filter(function (b) { return !isRead(b); });
+    if (unread.length) {
+      var copy = el('button', 'mini', 'Copy unread list (' + unread.length + ')');
+      copy.type = 'button';
+      copy.addEventListener('click', function () { copyUnread(name, unread); });
+      foot.appendChild(copy);
+    }
+    var addB = el('button', 'mini', '＋ Add a book by ' + name.split(',')[0]);
+    addB.type = 'button';
+    addB.addEventListener('click', function () { openForm(null, { author: name === 'Unknown author' ? '' : name }); });
+    foot.appendChild(addB);
+    g.appendChild(foot);
+    return g;
+  }
+  function copyUnread(name, unread) {
+    var lines = unread.map(function (b) {
+      return (b.series && b.no != null ? b.no + '. ' : '') + b.title + (b.year ? ' (' + b.year + ')' : '') + (b.got ? ' – got: ' + [b.format, b.source].filter(Boolean).join(', ') : '');
+    });
+    var text = name + ' – not read yet\n' + lines.join('\n');
+    copyText(text, 'Copied ' + unread.length + ' unread titles');
+  }
+  function copyText(text, okMsg) {
+    var done = function () { toast(okMsg, null); };
+    var fallback = function () {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy on this device', null); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+
+  function searchBox(key, placeholder) {
+    var inp = el('input', 'search');
+    inp.type = 'search';
+    inp.placeholder = placeholder;
+    inp.value = ui[key] || '';
+    inp.setAttribute('enterkeyhint', 'search');
+    inp.addEventListener('input', function () {
+      ui[key] = inp.value; store(K.ui, ui);
+      var pos = inp.selectionStart;
+      render();
+      var again = document.querySelector('.search');
+      if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+    return inp;
+  }
+
+  function renderRead(main, d) {
+    var tools = el('div', 'tools');
+    tools.appendChild(searchBox('qRead', 'Search books you have read'));
+    main.appendChild(tools);
+    var read = d.books.filter(function (b) { return isRead(b) && matches(b, ui.qRead); });
+    var years = {};
+    read.forEach(function (b) { var y = b.readOn ? b.readOn.slice(0, 4) : 'earlier'; (years[y] = years[y] || []).push(b); });
+    var keys = Object.keys(years).filter(function (k) { return k !== 'earlier'; }).sort().reverse();
+    if (years.earlier) keys.push('earlier');
+    if (!keys.length) main.appendChild(emptyNote(ui.qRead ? 'No read books match.' : 'Nothing read yet.'));
+    keys.forEach(function (k, i) {
+      var list = years[k];
+      if (k === 'earlier') list.sort(bookOrder);
+      else list.sort(function (a, b) { return b.readOn.localeCompare(a.readOn); });
+      var g = groupBox('y:' + k, k === 'earlier' ? 'Read before (no date)' : 'Read in ' + k, list.length + (list.length === 1 ? ' book' : ' books'), i === 0 || !!ui.qRead);
+      var ul = el('ul', 'rows');
+      list.forEach(function (b) {
+        ul.appendChild(bookRow(b, { note: function (x) { return [x.author, k === 'earlier' ? '' : fmtDate(x.readOn)].filter(Boolean).join(' · '); } }));
+      });
+      g.appendChild(ul);
+      main.appendChild(g);
+    });
+  }
+
+  var FILTERS = [
+    { id: 'all', name: 'All' },
+    { id: 'unread', name: 'Unread', fn: function (b) { return !isRead(b); } },
+    { id: 'got', name: 'Unread, got it', fn: function (b) { return !isRead(b) && b.got; } },
+    { id: 'notgot', name: 'Not got', fn: function (b) { return !isRead(b) && !b.got; } },
+    { id: 'wendy', name: "Wendy's", fn: function (b) { return b.source === "Wendy's"; } },
+    { id: 'kindle', name: 'Kindle', fn: function (b) { return b.format === 'Kindle'; } },
+    { id: 'audio', name: 'Audio', fn: function (b) { return b.format === 'Audiobook'; } },
+    { id: 'print', name: 'Print', fn: function (b) { return b.format === 'Print'; } }
+  ];
+  function renderAll(main, d) {
+    var tools = el('div', 'tools');
+    tools.appendChild(searchBox('q', 'Search title, author, series'));
+    FILTERS.forEach(function (f) {
+      var b = el('button', 'filter' + (ui.filter === f.id ? ' is-on' : ''), f.name);
+      b.type = 'button';
+      b.addEventListener('click', function () { ui.filter = f.id; store(K.ui, ui); render(); });
+      tools.appendChild(b);
+    });
+    main.appendChild(tools);
+    var fil = FILTERS.filter(function (f) { return f.id === ui.filter; })[0] || FILTERS[0];
+    var list = d.books.filter(function (b) { return (!fil.fn || fil.fn(b)) && matches(b, ui.q); }).sort(bookOrder);
+    var c = el('div', 'tools');
+    c.appendChild(el('span', 'count', list.length + (list.length === 1 ? ' book' : ' books')));
+    main.appendChild(c);
+    if (!list.length) { main.appendChild(emptyNote('No books match.')); return; }
+    var ul = el('ul', 'rows');
+    ul.style.marginTop = '4px';
+    list.slice(0, 600).forEach(function (b) {
+      ul.appendChild(bookRow(b, { note: function (x) { return [x.author, seriesLabel(x)].filter(Boolean).join(' · '); } }));
+    });
+    main.appendChild(ul);
+    if (list.length > 600) main.appendChild(emptyNote('Showing the first 600. Search to narrow it down.'));
+  }
+
+  /* ---------- actions ---------- */
+  var undoOps = null, toastTimer = null;
+  function toast(text, undo) {
+    undoOps = undo || null;
+    $('toastText').textContent = text;
+    $('toastUndo').hidden = !undo;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('toast').hidden = true; undoOps = null; }, 6000);
+  }
+  function prevFields(b, keys) { var f = {}; keys.forEach(function (k) { f[k] = b[k] == null ? '' : b[k]; }); return f; }
+
+  function toggleRead(id) {
+    var b = byId(data(), id);
+    if (!b) return;
+    var keys = ['status', 'readOn', 'pos', 'started', 'got'];
+    var before = prevFields(b, keys);
+    if (isRead(b)) {
+      commit({ t: 'set', id: id, f: { status: 'unread', readOn: '', got: true } });
+      toast('Marked as not read: ' + b.title, [{ t: 'set', id: id, f: before }]);
+    } else {
+      commit({ t: 'set', id: id, f: { status: 'read', readOn: today(), pos: '', started: '', got: '' } });
+      toast('Finished ' + b.title + ' – well done', [{ t: 'set', id: id, f: before }]);
+    }
+  }
+  function nudge(id, dir) {
+    var q = upNext(data());
+    var at = q.map(function (b) { return b.id; }).indexOf(id), to = at + dir;
+    if (at < 0 || to < 0 || to >= q.length) return;
+    // renumber the queue so positions are tidy, swapping the two neighbours
+    var order = q.slice(); var t = order[at]; order[at] = order[to]; order[to] = t;
+    var ops = [];
+    order.forEach(function (b, i) { if (b.pos !== i + 1) ops.push({ t: 'set', id: b.id, f: { pos: i + 1 } }); });
+    commit(ops, true);
+    render(id);
+  }
+
+  /* ---------- add / edit sheet ---------- */
+  var editingId = null, form = {};
+  function show(id) { $(id).hidden = false; document.body.style.overflow = 'hidden'; }
+  function hideAll() { document.querySelectorAll('.scrim').forEach(function (s) { s.hidden = true; }); document.body.style.overflow = ''; }
+
+  function fillLists(d) {
+    var authors = {}, series = {};
+    d.books.forEach(function (b) { if (b.author) authors[b.author] = 1; if (b.series) series[b.series] = 1; });
+    $('authorList').innerHTML = Object.keys(authors).sort().map(function (a) { return '<option value="' + a.replace(/"/g, '&quot;') + '">'; }).join('');
+    $('seriesList').innerHTML = Object.keys(series).sort().map(function (a) { return '<option value="' + a.replace(/"/g, '&quot;') + '">'; }).join('');
+  }
+  function renderPicks() {
+    function picks(box, items, current, onPick) {
+      var c = $(box); c.textContent = '';
+      items.forEach(function (it) {
+        var id = typeof it === 'string' ? it : it.id, name = typeof it === 'string' ? it : it.name;
+        var b = el('button', 'pick' + (String(current).toLowerCase() === String(id).toLowerCase() ? ' is-on' : ''), name);
+        b.type = 'button';
+        b.addEventListener('click', function () { onPick(id); renderPicks(); });
+        c.appendChild(b);
+      });
+    }
+    picks('statusPicks', STATUSES, form.status, function (v) {
+      form.status = v;
+      if (v === 'read' && !$('fReadOn').value) $('fReadOn').value = today();
+    });
+    picks('gotPicks', [{ id: 'yes', name: 'Got it' }, { id: 'no', name: 'Not got yet' }], form.got ? 'yes' : 'no', function (v) { form.got = v === 'yes'; });
+    picks('formatPicks', FORMATS, form.format, function (v) { form.format = form.format === v ? '' : v; if (form.format) form.got = true; });
+    var src = $('fSource').value.trim();
+    picks('sourcePicks', SOURCES, src, function (v) { $('fSource').value = src.toLowerCase() === v.toLowerCase() ? '' : v; if ($('fSource').value) form.got = true; });
+    $('readOnRow').hidden = form.status !== 'read';
+    $('gotRow').hidden = form.status === 'read';
+  }
+  function searchLinks(title, author) {
+    var q = encodeURIComponent((title + ' ' + (author || '')).trim());
+    var box = $('links'); box.textContent = '';
+    if (!title) return;
+    [['Kindle store', 'https://www.amazon.co.uk/s?i=digital-text&k=' + q],
+     ['Audible', 'https://www.audible.co.uk/search?keywords=' + q],
+     ['Google', 'https://www.google.com/search?q=' + encodeURIComponent('"' + title + '" ' + (author || '') + ' book')]].forEach(function (l) {
+      var a = el('a', '', 'Find on ' + l[0]);
+      a.href = l[1]; a.target = '_blank'; a.rel = 'noopener';
+      box.appendChild(a);
+    });
+  }
+  function openForm(id, preset) {
+    var d = data();
+    var b = id ? byId(d, id) : null;
+    editingId = b ? b.id : null;
+    fillLists(d);
+    var src = b || preset || {};
+    $('formTitle').textContent = b ? 'Book' : 'Add book';
+    $('formSave').textContent = b ? 'Save changes' : 'Add book';
+    $('removeRow').hidden = !b;
+    $('fTitle').value = src.title || '';
+    $('fAuthor').value = src.author || '';
+    $('fSeries').value = src.series || '';
+    $('fNo').value = src.no != null ? src.no : '';
+    $('fYear').value = src.year || '';
+    $('fSource').value = src.source || '';
+    $('fNotes').value = src.notes || '';
+    $('fReadOn').value = src.readOn || '';
+    form = { status: statusOf(src), got: !!src.got, format: src.format || '' };
+    $('aboutBox').hidden = !(b && b.about);
+    $('aboutBox').open = false;
+    $('aboutText').textContent = b && b.about ? b.about : '';
+    searchLinks(src.title || '', src.author || '');
+    renderPicks();
+    show('formScrim');
+    $('formScrim').scrollTop = 0;
+    if (!b) $('fTitle').focus();
+  }
+  function submitForm(e) {
+    e.preventDefault();
+    var title = $('fTitle').value.trim();
+    if (!title) { $('fTitle').focus(); return; }
+    var d = data();
+    var no = $('fNo').value.trim();
+    var f = {
+      title: title,
+      author: $('fAuthor').value.trim(),
+      series: $('fSeries').value.trim(),
+      no: no === '' ? '' : (isNaN(+no) ? no : +no),
+      year: /^\d{4}$/.test($('fYear').value.trim()) ? +$('fYear').value.trim() : '',
+      format: form.format,
+      source: $('fSource').value.trim(),
+      notes: $('fNotes').value.trim(),
+      status: form.status,
+      readOn: form.status === 'read' ? $('fReadOn').value : '',
+      got: form.status !== 'read' && !!form.got
+    };
+    if (f.status === 'unread') f.status = '';
+    var old = editingId ? byId(d, editingId) : null;
+    if (form.status === 'next' && (!old || old.status !== 'next')) {
+      f.pos = upNext(d).reduce(function (m, x) { return Math.max(m, x.pos || 0); }, 0) + 1;
+    } else if (form.status !== 'next') f.pos = '';
+    if (form.status === 'reading' && (!old || old.status !== 'reading')) f.started = today();
+    else if (form.status !== 'reading') f.started = '';
+    if (old) {
+      commit({ t: 'set', id: old.id, f: f });
+    } else {
+      var nb = { id: uid(), added: today() };
+      Object.keys(f).forEach(function (k) { if (f[k] !== '' && f[k] !== false && f[k] != null) nb[k] = f[k]; });
+      commit({ t: 'add', b: nb });
+      toast('Added ' + title, [{ t: 'del', id: nb.id }]);
+    }
+    hideAll();
+  }
+  function removeEditing() {
+    var b = byId(data(), editingId);
+    if (!b) return;
+    if (!confirm('Remove “' + b.title + '” from your Library completely?\n\nTo keep a book but mark it as not read, change its Status instead.')) return;
+    var copy = clone(b);
+    commit({ t: 'del', id: b.id });
+    hideAll();
+    toast('Removed ' + b.title, [{ t: 'add', b: copy }]);
+  }
+
+  /* ---------- import ---------- */
+  var importPlan = null, importOwner = '', importGot = true;
+  function normTitle(t) {
+    return (t || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[‘’']/g, '')
+      .replace(/[^a-z0-9 ]/g, ' ').replace(/^\s*(the|a|an)\s+/, '').replace(/\s+/g, ' ').trim();
+  }
+  function shortTitle(t) { return normTitle((t || '').split(/[:–—]| - /)[0]); }
+  function lastName(a) { var w = (a || '').split(',')[0].toLowerCase().replace(/[^a-z ]/g, ' ').trim().split(/\s+/); return w[w.length - 1] || ''; }
+  function parseDelimited(text) {
+    var delim = text.indexOf('\t') >= 0 ? '\t' : ',';
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') q = false;
+        else cell += ch;
+      } else if (ch === '"' && cell === '') q = true;
+      else if (ch === delim) { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+  }
+  var HEAD = {
+    title: /^(title|book|name)/, author: /^(author|authors|writer|by)/, series: /^series$|^series name/,
+    no: /^(no|no\.|number|book no|series no|#|book number)/, year: /^(year|date|published|pub)/,
+    format: /^(format|type|kind)/, source: /^(source|owner|whose|library|from|where)/,
+    status: /^(read|status|finished|r)$/, notes: /^(notes?|comment)/
+  };
+  function rowsToBooks(rows) {
+    if (!rows.length) return [];
+    var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+    var map = {};
+    head.forEach(function (h, i) { Object.keys(HEAD).forEach(function (k) { if (map[k] == null && HEAD[k].test(h)) map[k] = i; }); });
+    var body = rows.slice(1);
+    if (map.title == null) { map = { title: 0, author: 1 }; body = rows; }
+    return body.map(function (r) {
+      var g = function (k) { return map[k] != null ? (r[map[k]] || '').replace(/ /g, ' ').trim() : ''; };
+      return { title: g('title'), author: g('author'), series: g('series'), no: g('no'), year: g('year'), format: g('format'), source: g('source'), status: g('status'), notes: g('notes') };
+    });
+  }
+  var CODES = { k: ['Kindle', ''], kw: ['Kindle', "Wendy's"], kl: ['Kindle', 'Kindle loan'], kloan: ['Kindle', 'Kindle loan'], e: ['eBook', ''],
+                ab: ['Audiobook', ''], aud: ['Audiobook', 'Audible'], p: ['Print', ''], pr: ['Print', ''], libr: ['Print', 'Library'],
+                kindle: ['Kindle', ''], ebook: ['eBook', ''], audiobook: ['Audiobook', ''], audio: ['Audiobook', ''], print: ['Print', ''],
+                paperback: ['Print', ''], hardback: ['Print', ''] };
+  function tidy(r) {
+    var b = { title: r.title.replace(/\s+/g, ' ').trim(), author: (r.author || '').replace(/\s+/g, ' ').trim() };
+    if (r.series) b.series = r.series;
+    if (r.no !== '' && r.no != null) b.no = isNaN(+r.no) ? r.no : +r.no;
+    var y = String(r.year || '').match(/(\d{4})/); if (y) b.year = +y[1];
+    var code = CODES[String(r.format || '').toLowerCase().replace(/[^a-z]/g, '')];
+    if (code) { if (code[0]) b.format = code[0]; if (code[1]) b.source = code[1]; }
+    var src = String(r.source || '').trim();
+    if (src) {
+      var l = src.toLowerCase();
+      b.source = /wendy/.test(l) ? "Wendy's" : /^(tim|me|mine)/.test(l) ? "Tim's" : src;
+    }
+    if (!b.source && importOwner) b.source = importOwner;
+    var st = String(r.status || '').trim().toLowerCase();
+    if (/^(r|read|yes|y|x|✓|true|1|finished|listened)/.test(st)) b.status = 'read';
+    if (r.notes) b.notes = r.notes;
+    if (b.status !== 'read' && (importGot || b.format || b.source)) b.got = true;
+    return b;
+  }
+  function planImport(incoming) {
+    var d = data();
+    var index = {};
+    d.books.forEach(function (b) {
+      [normTitle(b.title), shortTitle(b.title)].forEach(function (t) { if (t) (index[t] = index[t] || []).push(b); });
+    });
+    var adds = [], sets = [], seen = {}, skipped = 0, matched = 0;
+    incoming.forEach(function (r) {
+      if (!r.title) { skipped++; return; }
+      var b = tidy(r);
+      var key = normTitle(b.title) + '|' + lastName(b.author);
+      if (seen[key]) { skipped++; return; }
+      seen[key] = 1;
+      var cands = (index[normTitle(b.title)] || []).concat(index[shortTitle(b.title)] || []);
+      var hit = cands.filter(function (x) { return !b.author || !x.author || lastName(x.author) === lastName(b.author); })[0];
+      if (hit) {
+        matched++;
+        var f = {};
+        ['author', 'series', 'no', 'year', 'format', 'source', 'notes'].forEach(function (k) { if (b[k] != null && b[k] !== '' && (hit[k] == null || hit[k] === '')) f[k] = b[k]; });
+        if (b.status === 'read' && !isRead(hit)) { f.status = 'read'; f.got = ''; f.pos = ''; }
+        else if (!isRead(hit) && b.got && !hit.got) f.got = true;
+        if (Object.keys(f).length) sets.push({ id: hit.id, f: f, title: hit.title });
+      } else {
+        b.id = uid() + adds.length;
+        b.added = today();
+        adds.push(b);
+      }
+    });
+    return { adds: adds, sets: sets, matched: matched, skipped: skipped };
+  }
+  function readImport() {
+    var text = $('importText').value.trim();
+    if (!text) return null;
+    if (text[0] === '[' || text[0] === '{') {
+      try {
+        var j = JSON.parse(text);
+        var arr = Array.isArray(j) ? j : (j.books || []);
+        return arr.map(function (x) {
+          return { title: x.title || x.Title || '', author: x.author || x.Author || x.authors || '', series: x.series || '', no: x.no != null ? x.no : (x.number || ''),
+                   year: x.year || x.published || '', format: x.format || '', source: x.source || x.owner || '', status: x.status || x.read || '', notes: x.notes || '' };
+        });
+      } catch (e) { return 'bad'; }
+    }
+    return rowsToBooks(parseDelimited(text));
+  }
+  function previewImport() {
+    var rows = readImport();
+    importPlan = null;
+    $('applyImportBtn').disabled = true;
+    if (!rows) { $('importMsg').textContent = 'Paste some rows or choose a file first.'; return; }
+    if (rows === 'bad') { $('importMsg').textContent = 'That JSON could not be read.'; return; }
+    var p = planImport(rows);
+    importPlan = p;
+    var lines = [p.adds.length + ' new ' + (p.adds.length === 1 ? 'book' : 'books') + ' to add',
+                 p.matched + ' already in your Library' + (p.sets.length ? ' (' + p.sets.length + ' will have blanks filled in)' : ''),
+                 p.skipped ? p.skipped + ' rows skipped (no title, or repeated)' : ''];
+    if (p.adds.length) lines.push('New: ' + p.adds.slice(0, 6).map(function (b) { return b.title; }).join('; ') + (p.adds.length > 6 ? '…' : ''));
+    $('importMsg').textContent = lines.filter(Boolean).join('\n');
+    $('applyImportBtn').disabled = !(p.adds.length || p.sets.length);
+  }
+  function applyImport() {
+    if (!importPlan) return;
+    var p = importPlan;
+    commit({ t: 'bulk', adds: p.adds, sets: p.sets.map(function (s) { return { id: s.id, f: s.f }; }) });
+    hideAll();
+    toast('Imported ' + p.adds.length + ' new, updated ' + p.sets.length, null);
+    importPlan = null;
+  }
+  function renderImportPicks() {
+    function picks(box, items, cur, set) {
+      var c = $(box); c.textContent = '';
+      items.forEach(function (it) {
+        var b = el('button', 'pick' + (cur === it[0] ? ' is-on' : ''), it[1]);
+        b.type = 'button';
+        b.addEventListener('click', function () { set(it[0]); renderImportPicks(); if (importPlan) previewImport(); });
+        c.appendChild(b);
+      });
+    }
+    picks('ownerPicks', [['', 'Leave blank'], ["Tim's", "Tim's"], ["Wendy's", "Wendy's"]], importOwner, function (v) { importOwner = v; });
+    picks('importGotPicks', [[true, 'Got them (in a library)'], [false, 'Just a list to look for']], importGot, function (v) { importGot = v; });
+  }
+
+  /* ---------- export ---------- */
+  function csvCell(v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function exportCsv() {
+    var d = data();
+    var cols = [['Title', 'title'], ['Author', 'author'], ['Series', 'series'], ['No', 'no'], ['Published', 'year'], ['Format', 'format'],
+                ['Where from', 'source'], ['Status', 'status'], ['Got it', 'got'], ['Finished on', 'readOn'], ['Notes', 'notes']];
+    var lines = [cols.map(function (c) { return c[0]; }).join(',')];
+    d.books.slice().sort(bookOrder).forEach(function (b) {
+      lines.push(cols.map(function (c) {
+        var v = b[c[1]];
+        if (c[1] === 'status') v = (STATUSES.filter(function (s) { return s.id === statusOf(b); })[0] || {}).name;
+        if (c[1] === 'got') v = b.got ? 'Yes' : '';
+        return csvCell(v);
+      }).join(','));
+    });
+    var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Library ' + today() + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  /* ---------- sync setup ---------- */
+  function openSync() {
+    hideAll();
+    $('repoName').textContent = (cfg ? cfg.owner + '/' + cfg.repo : DEFAULTS.owner + '/' + DEFAULTS.repo);
+    $('syncConnect').hidden = !!cfg;
+    $('syncConnected').hidden = !cfg;
+    $('syncMsg').textContent = '';
+    if (cfg) {
+      $('syncInfo').textContent = 'This device (' + (cfg.device || 'unnamed') + ') is connected. ' + syncText() + '.' + (syncState.s === 'error' ? '' : '');
+    } else {
+      $('sOwner').value = DEFAULTS.owner; $('sRepo').value = DEFAULTS.repo; $('sToken').value = '';
+      var guess = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Silk|KF[A-Z]{2,}/.test(navigator.userAgent) ? 'Fire' : /Windows|Macintosh/.test(navigator.userAgent) ? 'PC' : '';
+      $('sDevice').value = guess;
+      renderDevicePicks();
+    }
+    show('syncScrim');
+  }
+  function renderDevicePicks() {
+    var c = $('devicePicks'); c.textContent = '';
+    DEVICES.forEach(function (n) {
+      var b = el('button', 'pick' + ($('sDevice').value === n ? ' is-on' : ''), n);
+      b.type = 'button';
+      b.addEventListener('click', function () { $('sDevice').value = n; renderDevicePicks(); });
+      c.appendChild(b);
+    });
+  }
+  async function connect() {
+    var c = { token: $('sToken').value.trim(), device: $('sDevice').value.trim() || 'device',
+              owner: $('sOwner').value.trim() || DEFAULTS.owner, repo: $('sRepo').value.trim() || DEFAULTS.repo,
+              path: DEFAULTS.path, branch: DEFAULTS.branch };
+    if (!c.token) { $('syncMsg').textContent = 'Paste the token first.'; return; }
+    $('syncMsg').textContent = 'Checking…';
+    try {
+      var r = await pull(c);
+      cfg = c; store(K.cfg, cfg);
+      if (!r.missing) {
+        // Library already exists on GitHub: use it, then replay anything changed on this device before it was connected
+        base = r.data; baseSha = r.sha; store(K.base, base); store(K.sha, baseSha); cache = null;
+      }
+      $('syncMsg').textContent = r.missing ? 'Connected. Creating your Library on GitHub…' : 'Connected.';
+      render();
+      await sync();
+      $('syncMsg').textContent = syncState.s === 'error' ? syncState.msg : 'Connected. This device now shares the same Library.';
+      $('syncConnect').hidden = true; $('syncConnected').hidden = false;
+      $('syncInfo').textContent = 'This device (' + cfg.device + ') is connected. ' + syncText() + '.';
+    } catch (e) {
+      $('syncMsg').textContent = e.message;
+    }
+  }
+  function disconnect() {
+    if (!confirm('Disconnect this device? Your Library stays safe on GitHub. This device keeps its own copy until you reconnect.')) return;
+    if (queue.length && !confirm(queue.length + ' changes have not uploaded yet and will stay on this device only. Disconnect anyway?')) return;
+    cfg = null; localStorage.removeItem(K.cfg); localStorage.removeItem(K.sha); baseSha = null;
+    setSync('idle'); hideAll(); render();
+  }
+
+  /* ---------- wiring ---------- */
+  document.querySelectorAll('.tab').forEach(function (t) {
+    t.addEventListener('click', function () {
+      if (ui.tab === t.dataset.tab) { window.scrollTo(0, 0); return; }
+      ui.tab = t.dataset.tab; store(K.ui, ui); render(); window.scrollTo(0, 0);
+    });
+  });
+  $('addBtn').addEventListener('click', function () { openForm(null, ui.tab === 'now' ? { status: 'next' } : null); });
+  $('form').addEventListener('submit', submitForm);
+  $('removeBtn').addEventListener('click', removeEditing);
+  $('fSource').addEventListener('input', function () {
+    var cur = $('fSource').value.trim().toLowerCase();
+    $('sourcePicks').querySelectorAll('.pick').forEach(function (b) { b.classList.toggle('is-on', b.textContent.toLowerCase() === cur); });
+  });
+  ['fTitle', 'fAuthor'].forEach(function (id) { $(id).addEventListener('change', function () { searchLinks($('fTitle').value.trim(), $('fAuthor').value.trim()); }); });
+
+  $('menuBtn').addEventListener('click', function () {
+    $('menuSync').textContent = cfg ? 'Synced through GitHub as “' + (cfg.device || 'device') + '”. ' + syncText() + '.'
+      : 'Your Library is only on this device at the moment. Set up sync to share it with your other devices and keep it safe.';
+    show('menuScrim');
+  });
+  $('syncLine').addEventListener('click', openSync);
+  $('syncSetupBtn').addEventListener('click', openSync);
+  $('sDevice').addEventListener('input', renderDevicePicks);
+  $('connectBtn').addEventListener('click', connect);
+  $('syncNowBtn').addEventListener('click', function () { sync().then(function () { $('syncInfo').textContent = 'This device (' + cfg.device + ') is connected. ' + syncText() + '.'; }); });
+  $('disconnectBtn').addEventListener('click', disconnect);
+
+  $('importBtn').addEventListener('click', function () {
+    hideAll(); importPlan = null; $('importMsg').textContent = ''; $('applyImportBtn').disabled = true;
+    renderImportPicks(); show('importScrim');
+  });
+  $('importText').addEventListener('input', function () { importPlan = null; $('applyImportBtn').disabled = true; });
+  $('importFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { $('importText').value = String(rd.result).replace(/^﻿/, ''); previewImport(); };
+    rd.readAsText(f);
+    this.value = '';
+  });
+  $('previewBtn').addEventListener('click', previewImport);
+  $('applyImportBtn').addEventListener('click', applyImport);
+  $('csvBtn').addEventListener('click', function () { hideAll(); exportCsv(); });
+
+  $('backupBtn').addEventListener('click', function () {
+    hideAll();
+    var d = data();
+    $('backupText').value = JSON.stringify({ version: 1, books: d.books, follow: d.follow });
+    $('backupMsg').textContent = '';
+    show('backupScrim');
+  });
+  $('copyBtn').addEventListener('click', function () {
+    var ta = $('backupText');
+    var ok = function () { $('backupMsg').textContent = 'Copied. Paste it into a note or an email to keep it.'; };
+    var manual = function () { ta.focus(); ta.select(); $('backupMsg').textContent = 'Text selected. Choose Copy from the menu above it.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(ok, manual); else manual();
+  });
+  $('restoreBtn').addEventListener('click', function () {
+    var parsed = null;
+    try { parsed = JSON.parse($('backupText').value); } catch (e) { parsed = null; }
+    if (!parsed || !Array.isArray(parsed.books)) { $('backupMsg').textContent = 'That text is not a Library backup. Paste the whole backup and try again.'; return; }
+    if (!confirm('Replace the whole Library with this backup of ' + parsed.books.length + ' books?')) return;
+    commit({ t: 'replace', d: { books: parsed.books, follow: parsed.follow || [] } });
+    $('backupMsg').textContent = 'Restored ' + parsed.books.length + ' books.';
+  });
+
+  $('toastUndo').addEventListener('click', function () {
+    if (undoOps) { commit(undoOps); undoOps = null; }
+    $('toast').hidden = true;
+  });
+  document.querySelectorAll('.scrim').forEach(function (s) {
+    s.addEventListener('click', function (e) { if (e.target === s || e.target.closest('[data-close]')) hideAll(); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideAll(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && cfg) sync(); });
+  window.addEventListener('online', function () { if (cfg) sync(); });
+  setInterval(function () { if (cfg && !document.hidden) sync(); }, 60000);
+
+  store(K.base, base);
+  render();
+  if (cfg) sync();
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
