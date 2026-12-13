@@ -1104,7 +1104,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
     $('fReadOn').value = src.readOn || '';
     form = { status: statusOf(src), got: !!src.got, format: src.format || '' };
     $('aboutBox').hidden = !(b && b.about);
-    $('aboutBox').open = false;
+    $('aboutBox').open = true;
     $('aboutText').textContent = b && b.about ? b.about : '';
     searchLinks(src.title || '', src.author || '');
     renderPicks();
