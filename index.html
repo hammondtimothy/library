@@ -89,6 +89,8 @@ button { cursor: pointer; }
 }
 .filter.is-on { background: var(--head); color: #fff; box-shadow: none; }
 @media (prefers-color-scheme: dark) { .filter.is-on { background: var(--lamp); color: #1B2E28; } }
+.filter-row { padding-top: 6px; }
+.filter-label { flex: 0 0 52px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .count { font-size: 12.5px; color: var(--muted); margin-left: auto; padding-right: 6px; }
 
 .group { margin-top: 6px; }
@@ -218,6 +220,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
 }
 .pick.is-on { background: var(--head); color: #fff; box-shadow: none; }
 @media (prefers-color-scheme: dark) { .pick.is-on { background: var(--lamp); color: #1B2E28; } }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: -4px 0 14px; font-size: 16px; }
+.facts dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.about-full { font-size: 15px; line-height: 1.45; margin: 0 0 14px; padding: 12px; background: var(--bg); border-radius: 12px; white-space: pre-line; }
 .label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
 .about { font-size: 14px; color: var(--muted); margin: -4px 0 12px; }
 .about summary { color: var(--ink); font-weight: 600; cursor: pointer; }
@@ -304,6 +310,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
 </div>
 <datalist id="authorList"></datalist>
 <datalist id="seriesList"></datalist>
+
+<!-- View a book (nothing can change here) -->
+<div class="scrim is-top" id="viewScrim" hidden>
+  <div class="sheet">
+    <h3 id="vTitle"></h3>
+    <dl class="facts" id="vFacts"></dl>
+    <div class="about-full" id="vAbout" hidden></div>
+    <div class="links" id="vLinks"></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-quiet" data-close>Close</button>
+      <button type="button" class="btn btn-primary" id="vEdit">Edit</button>
+    </div>
+  </div>
+</div>
 
 <!-- Menu -->
 <div class="scrim" id="menuScrim" hidden>
@@ -738,7 +758,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
     body.appendChild(text);
     var chip = chipOf(b);
     if (chip) body.appendChild(chip);
-    body.addEventListener('click', function () { openForm(b.id); });
+    body.addEventListener('click', function () { openView(b.id); });
     li.appendChild(body);
     if (opts.queue) {
       [[-1, 'Move ' + b.title + ' up', UP_SVG], [1, 'Move ' + b.title + ' down', DOWN_SVG]].forEach(function (n) {
@@ -968,28 +988,62 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
     });
   }
 
-  var FILTERS = [
-    { id: 'all', name: 'All' },
-    { id: 'unread', name: 'Unread', fn: function (b) { return !isRead(b); } },
-    { id: 'got', name: 'Unread, got it', fn: function (b) { return !isRead(b) && b.got; } },
-    { id: 'notgot', name: 'Not got', fn: function (b) { return !isRead(b) && !b.got; } },
-    { id: 'wendy', name: "Wendy's", fn: function (b) { return b.source === "Wendy's"; } },
-    { id: 'kindle', name: 'Kindle', fn: function (b) { return b.format === 'Kindle'; } },
-    { id: 'audio', name: 'Audio', fn: function (b) { return b.format === 'Audiobook'; } },
-    { id: 'print', name: 'Print', fn: function (b) { return b.format === 'Print'; } }
+  // Filters come in three groups. Pick one status and/or one "whose", and any number of formats.
+  // Within formats a book matches any picked format; across groups it must match all of them.
+  var FILTER_GROUPS = [
+    { key: 'st', multi: false, label: 'Status', items: [
+      { id: 'unread', name: 'Unread', fn: function (b) { return !isRead(b); } },
+      { id: 'got', name: 'Unread, got it', fn: function (b) { return !isRead(b) && b.got; } },
+      { id: 'notgot', name: 'Not got', fn: function (b) { return !isRead(b) && !b.got; } },
+      { id: 'read', name: 'Read', fn: function (b) { return isRead(b); } } ] },
+    { key: 'fmt', multi: true, label: 'Format', items: [
+      { id: 'Kindle', name: 'Kindle' }, { id: 'eBook', name: 'eBook' }, { id: 'Audiobook', name: 'Audio' }, { id: 'Print', name: 'Print' } ] },
+    { key: 'own', multi: false, label: 'Whose', items: [
+      { id: "Wendy's", name: "Wendy's" } ] }
   ];
+  function filters() {
+    var f = ui.fs || { st: '', fmt: [], own: '' };
+    if (!Array.isArray(f.fmt)) f.fmt = [];
+    ui.fs = f;
+    return f;
+  }
+  function passes(b) {
+    var f = filters();
+    if (f.st) { var it = FILTER_GROUPS[0].items.filter(function (x) { return x.id === f.st; })[0]; if (it && !it.fn(b)) return false; }
+    if (f.fmt.length && f.fmt.indexOf(b.format || '') < 0) return false;
+    if (f.own && b.source !== f.own) return false;
+    return true;
+  }
   function renderAll(main, d) {
     var tools = el('div', 'tools');
     tools.appendChild(searchBox('q', 'Search title, author, series'));
-    FILTERS.forEach(function (f) {
-      var b = el('button', 'filter' + (ui.filter === f.id ? ' is-on' : ''), f.name);
-      b.type = 'button';
-      b.addEventListener('click', function () { ui.filter = f.id; store(K.ui, ui); render(); });
-      tools.appendChild(b);
-    });
     main.appendChild(tools);
-    var fil = FILTERS.filter(function (f) { return f.id === ui.filter; })[0] || FILTERS[0];
-    var list = d.books.filter(function (b) { return (!fil.fn || fil.fn(b)) && matches(b, ui.q); }).sort(bookOrder);
+    var f = filters();
+    var none = !f.st && !f.fmt.length && !f.own;
+    FILTER_GROUPS.forEach(function (g, gi) {
+      var row = el('div', 'tools filter-row');
+      row.appendChild(el('span', 'filter-label', g.label));
+      if (gi === 0) {
+        var all = el('button', 'filter' + (none ? ' is-on' : ''), 'All');
+        all.type = 'button';
+        all.addEventListener('click', function () { ui.fs = { st: '', fmt: [], own: '' }; store(K.ui, ui); render(); });
+        row.appendChild(all);
+      }
+      g.items.forEach(function (it) {
+        var on = g.multi ? f[g.key].indexOf(it.id) >= 0 : f[g.key] === it.id;
+        var b = el('button', 'filter' + (on ? ' is-on' : ''), it.name);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.addEventListener('click', function () {
+          if (g.multi) { var a = f[g.key]; var i = a.indexOf(it.id); if (i >= 0) a.splice(i, 1); else a.push(it.id); }
+          else f[g.key] = on ? '' : it.id;
+          store(K.ui, ui); render();
+        });
+        row.appendChild(b);
+      });
+      main.appendChild(row);
+    });
+    var list = d.books.filter(function (b) { return passes(b) && matches(b, ui.q); }).sort(bookOrder);
     var c = el('div', 'tools');
     c.appendChild(el('span', 'count', list.length + (list.length === 1 ? ' book' : ' books')));
     main.appendChild(c);
@@ -1073,9 +1127,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
     $('readOnRow').hidden = form.status !== 'read';
     $('gotRow').hidden = form.status === 'read';
   }
-  function searchLinks(title, author) {
+  function searchLinks(title, author, boxId) {
     var q = encodeURIComponent((title + ' ' + (author || '')).trim());
-    var box = $('links'); box.textContent = '';
+    var box = $(boxId || 'links'); box.textContent = '';
     if (!title) return;
     [['Kindle store', 'https://www.amazon.co.uk/s?i=digital-text&k=' + q],
      ['Audible', 'https://www.audible.co.uk/search?keywords=' + q],
@@ -1085,6 +1139,30 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
       box.appendChild(a);
     });
   }
+  var viewingId = null;
+  function openView(id) {
+    var b = byId(data(), id);
+    if (!b) return;
+    viewingId = id;
+    $('vTitle').textContent = b.title;
+    var facts = $('vFacts'); facts.textContent = '';
+    function fact(label, value) { if (!value) return; facts.appendChild(el('dt', '', label)); facts.appendChild(el('dd', '', value)); }
+    fact('Author', b.author);
+    fact('Series', b.series ? b.series + (b.no != null && b.no !== '' ? ' – book ' + b.no : '') : '');
+    fact('Published', b.year ? String(b.year) : '');
+    var st = (STATUSES.filter(function (s) { return s.id === statusOf(b); })[0] || {}).name;
+    if (isRead(b)) st += b.readOn ? ' – finished ' + fmtDate(b.readOn) : ' – date not known';
+    else st += b.got ? ' – got it' : ' – not got yet';
+    fact('Status', st);
+    fact('Format', [b.format, b.source].filter(Boolean).join(' · '));
+    fact('Notes', b.notes);
+    $('vAbout').hidden = !b.about;
+    $('vAbout').textContent = b.about || '';
+    searchLinks(b.title, b.author, 'vLinks');
+    show('viewScrim');
+    $('viewScrim').scrollTop = 0;
+  }
+
   function openForm(id, preset) {
     var d = data();
     var b = id ? byId(d, id) : null;
@@ -1104,7 +1182,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
     $('fReadOn').value = src.readOn || '';
     form = { status: statusOf(src), got: !!src.got, format: src.format || '' };
     $('aboutBox').hidden = !(b && b.about);
-    $('aboutBox').open = true;
+    $('aboutBox').open = false;
     $('aboutText').textContent = b && b.about ? b.about : '';
     searchLinks(src.title || '', src.author || '');
     renderPicks();
@@ -1187,7 +1265,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
     title: /^(title|book|name)/, author: /^(author|authors|writer|by)/, series: /^series$|^series name/,
     no: /^(no|no\.|number|book no|series no|#|book number)/, year: /^(year|date|published|pub)/,
     format: /^(format|type|kind)/, source: /^(source|owner|whose|library|from|where)/,
-    status: /^(read|status|finished|r)$/, notes: /^(notes?|comment)/
+    status: /^(read|status|finished|r)$/, notes: /^(notes?|comment)/,
+    readOn: /^(read on|date read|finished on|date finished|completed|date completed|completion date)/
   };
   function rowsToBooks(rows) {
     if (!rows.length) return [];
@@ -1198,7 +1277,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
     if (map.title == null) { map = { title: 0, author: 1 }; body = rows; }
     return body.map(function (r) {
       var g = function (k) { return map[k] != null ? (r[map[k]] || '').replace(/ /g, ' ').trim() : ''; };
-      return { title: g('title'), author: g('author'), series: g('series'), no: g('no'), year: g('year'), format: g('format'), source: g('source'), status: g('status'), notes: g('notes') };
+      return { title: g('title'), author: g('author'), series: g('series'), no: g('no'), year: g('year'), format: g('format'), source: g('source'), status: g('status'), notes: g('notes'), readOn: g('readOn') };
     });
   }
   var CODES = { k: ['Kindle', ''], kw: ['Kindle', "Wendy's"], kl: ['Kindle', 'Kindle loan'], kloan: ['Kindle', 'Kindle loan'], e: ['eBook', ''],
@@ -1221,6 +1300,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
     var st = String(r.status || '').trim().toLowerCase();
     if (/^(r|read|yes|y|x|✓|true|1|finished|listened)/.test(st)) b.status = 'read';
     if (r.notes) b.notes = r.notes;
+    var dt = String(r.readOn || '').trim(), m;
+    if ((m = dt.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) b.readOn = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+    else if ((m = dt.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/))) b.readOn = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+    if (b.readOn) b.status = 'read';
     if (b.status !== 'read' && (importGot || b.format || b.source)) b.got = true;
     return b;
   }
@@ -1242,7 +1325,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
       if (hit) {
         matched++;
         var f = {};
-        ['author', 'series', 'no', 'year', 'format', 'source', 'notes'].forEach(function (k) { if (b[k] != null && b[k] !== '' && (hit[k] == null || hit[k] === '')) f[k] = b[k]; });
+        ['author', 'series', 'no', 'year', 'format', 'source', 'notes', 'readOn'].forEach(function (k) { if (b[k] != null && b[k] !== '' && (hit[k] == null || hit[k] === '')) f[k] = b[k]; });
         if (b.status === 'read' && !isRead(hit)) { f.status = 'read'; f.got = ''; f.pos = ''; }
         else if (!isRead(hit) && b.got && !hit.got) f.got = true;
         if (Object.keys(f).length) sets.push({ id: hit.id, f: f, title: hit.title });
@@ -1394,6 +1477,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-
   });
   $('addBtn').addEventListener('click', function () { openForm(null, ui.tab === 'now' ? { status: 'next' } : null); });
   $('form').addEventListener('submit', submitForm);
+  $('vEdit').addEventListener('click', function () { hideAll(); openForm(viewingId); });
   $('removeBtn').addEventListener('click', removeEditing);
   $('fSource').addEventListener('input', function () {
     var cur = $('fSource').value.trim().toLowerCase();
